@@ -169,3 +169,15 @@ input[type="number"] { width: 72px; }
 @media (max-width: 640px) { .a-row { grid-template-columns: 1fr 120px; } .a-row .s { grid-column: 1 / -1; } }
 
 .tip { position: fixed; z-index: 20; pointer-events: none; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 6px 9px; font-size: 12px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15); max-width: 260px; }
+
+.crit { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; }
+.crit select { max-width: 100%; }
+#design-map { width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--border); display: block; background: var(--m-ground); margin-top: 6px; }
+#design-list, .steps { padding-left: 18px; margin: 8px 0; font-size: 14px; }
+.steps { font-size: 13px; max-height: 180px; overflow: auto; }
+.small-note { font-size: 12px; margin: 6px 0 0; }
+.key .k-bin { border: 0; width: 7px; height: 9px; background: var(--m-ink); }
+.key .k-strong { border: 0; width: 12px; height: 3px; background: var(--m-ink); vertical-align: 2px; }
+.key .k-tough { border: 0; background: #4f9d5a; }
+.key .k-meadow { border: 0; background: #d9c36a; }
+.key .k-rest { border: 0; background: #9aa3ad; }
