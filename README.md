@@ -118,6 +118,15 @@ Following the *Spatial AI → Spatial Agents* workshop, two kinds of agent, **vi
 
 **Seeing it.** Select a person or robot to see its cone of vision. Press **K** or **Show what they know** to see its map (dark is unknown), its landmarks as pins, the route it planned, and an × where it last saw each other agent. The **Show** menu in the Agents group has park-wide overlays: where everyone walked, where landmarks were left, how much of each spot the visitors in the park know, and the robot fleet's shared map. **Add 25 visitors** brings in 25 more. Trees are hidden while an overlay is on.
 
+## Robots vs. people
+
+`economics.html` (linked as **Robots vs. people** in the bottom bar) asks an economic question: who should clean up after the park's visitors, a human crew or the robot fleet? It runs the same park twice side by side, once kept up by each, for three trials. Each trial is a different simulated week of weather and visitors, and both runs in a trial share the seed and the week, so the differences come from who does the work. The page shows the averages: cost, energy, CO₂, how long litter and broken fences wait, how presentable the park stays, the robots' payback time, and a ledger for each parcel of the park (each lawn, the Ramble, the Lake and the paths) of the damage visitors did there, what was repaired and what upkeep was spent there.
+
+- **The crew** (`js/economy.js`, `CREW`) does the robots' jobs with the same vision, maps and job board, but works 8-hour shifts (6:00 to 14:00 and 14:00 to 22:00) with two 15-minute breaks and a 30-minute meal, shelters in storms, and is paid for every minute on site, with New York's 4-hour minimum call-in pay. The same controller calls workers in, up to a crew limit. A groundskeeper on a ride-on mower mows twice as fast as a mower robot and burns gas; park workers weed twice as fast as steward robots; a skiff worker rakes duckweed at half a skimmer's rate.
+- **The ledger** (`js/economy.js`) counts quantities only: minutes paid, worked, on break and standing by, battery used, engine minutes, robots owned, and damage made and repaired on each parcel. Prices are applied on the page (`js/econ-costs.js`, with a source for each number), so editing an assumption updates every result without running the parks again.
+- **Saved results.** `node tools/bake_robots_vs_people.mjs [days] [visitors]` runs the six parks in parallel and writes `data/robots-vs-people.json`, which the page shows as soon as it opens. **Run it live** runs them in web workers (`js/econ-worker.js`) and draws them as they go; a simulated week takes about two minutes per park.
+- With `workforce` left out of an environment, the park runs exactly as before (robots).
+
 ## Code
 
 | File | What it holds |
@@ -137,6 +146,9 @@ Following the *Spatial AI → Spatial Agents* workshop, two kinds of agent, **vi
 | `js/designer.js` | Environments: the example one, variations, random ones, running one and scoring it. No page code, so it also runs in workers. |
 | `js/designer-worker.js` | A web worker that runs environments off the page's thread. |
 | `js/designer-ui.js` | The designer panel: side-by-side rounds, epochs, the score chart, maps and the results download. |
+| `js/economy.js` | The human crew (shifts, breaks, call-ins) and the upkeep ledger, mixed into the model. |
+| `js/econ-costs.js` | The robots vs. people assumptions with sources, and the sums that turn a run's quantities into cost, energy and CO₂. |
+| `js/econ-plan.js`, `js/econ-worker.js`, `js/econ-frame.js`, `js/econ-page.js` | The three trials, the worker that runs one park, the live map snapshot, and the comparison page. |
 | `js/geometry.js` | Polygon helpers. |
 
 ## Modeling choices

@@ -58,6 +58,11 @@ button {
 }
 button:hover:not(:disabled) { background: var(--btn-hover); }
 button:disabled { opacity: 0.4; cursor: default; }
+a.tb-link {
+  font: inherit; color: var(--text); background: var(--btn); border: 1px solid var(--border); border-radius: 7px;
+  padding: 5px 9px; white-space: nowrap; text-decoration: none; display: inline-flex; align-items: center;
+}
+a.tb-link:hover { background: var(--btn-hover); }
 button.on { background: var(--accent); color: #fff; border-color: transparent; }
 
 #status {
