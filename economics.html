@@ -103,6 +103,59 @@
       <div class="card"><div class="scroll"><table id="parcels" class="table"></table></div></div>
     </section>
 
+    <section class="design" aria-label="A park designed for the winner">
+      <h2>A park designed for the winner</h2>
+      <p class="muted">The park itself can make the upkeep easier. Litter bins catch litter before it hits the ground, sturdier fences keep people out of the Ramble, reinforced turf wears down slower, a meadow never needs mowing (but holds fewer people), and resting a lawn for the week saves it from wear (but visitors can't use it). Each change has a price. The design below was evolved for the winning workforce: each epoch tries a few variations of the best design so far on the same first three days of a trial week, and keeps the one with the cheapest park-day in good shape: the cost a day, design included, divided by the share of the park in good shape, minute by minute (the lawn area that looks good, the Ramble and the Lake). Resting lawns visitors wanted to see counts against a design.</p>
+      <div class="card">
+        <label class="crit">Winner by <select id="crit">
+          <option value="parkday" selected>cheapest park-day in good shape (cost a day ÷ share of the park in good shape)</option>
+          <option value="cost">lowest cost</option>
+          <option value="co2">lowest CO₂</option>
+          <option value="park">most presentable park</option>
+        </select></label>
+        <p id="winner" class="callout"></p>
+      </div>
+      <div id="design-body">
+        <div class="two">
+          <div class="card">
+            <h3>The redesigned park</h3>
+            <p id="design-src" class="muted"></p>
+            <canvas id="design-map" width="520" height="480" aria-label="Map of the redesigned park"></canvas>
+            <div class="key">
+              <span><i class="k-bin"></i>litter bin</span>
+              <span><i class="k-strong"></i>sturdier fence</span>
+              <span><i class="k-tough"></i>reinforced turf</span>
+              <span><i class="k-meadow"></i>meadow</span>
+              <span><i class="k-rest"></i>rested lawn</span>
+            </div>
+            <ul id="design-list"></ul>
+          </div>
+          <div class="card">
+            <h3>How the design was found</h3>
+            <p class="muted">Cost of a park-day in good shape on the test days, for every variation tried (dots) and the best so far (line).</p>
+            <div id="design-chart" class="chart"></div>
+            <ul id="design-steps" class="steps"></ul>
+            <div class="ctl-row">
+              <button id="design-evolve" class="primary">Evolve a new design live</button>
+              <label>Epochs <input id="design-epochs" type="number" min="1" max="40" value="6"></label>
+              <button id="design-test" hidden>Test it over the three weeks</button>
+            </div>
+            <p class="muted small-note">Evolves a design for <span id="evolve-wf"></span> on your computer: about three minutes an epoch.</p>
+            <p id="design-progress" class="muted"></p>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Before and after</h3>
+          <div class="scroll"><table id="design-compare" class="table"></table></div>
+          <p id="design-verdict" class="callout"></p>
+        </div>
+        <div class="card">
+          <h3>Prices of the changes</h3>
+          <div id="design-prices"></div>
+        </div>
+      </div>
+    </section>
+
     <section id="method" class="method">
       <h2>How it works</h2>
       <div class="two">

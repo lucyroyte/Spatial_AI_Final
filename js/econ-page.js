@@ -9,6 +9,7 @@
 import { loadLayout } from './layout.js';
 import { ASSUMPTIONS, defaults, costs, average } from './econ-costs.js';
 import { trialEnvs } from './econ-plan.js';
+import { setupDesignSection } from './design-page.js';
 
 const $ = (id) => document.getElementById(id);
 const WF = ['humans', 'robots'];
@@ -228,6 +229,7 @@ function renderResults() {
   renderDaily(per);
   renderTrials(per);
   renderParcels(per, avg);
+  designSection?.render();
 }
 
 // The running cost of each trial, day by day.
@@ -439,6 +441,8 @@ if (saved) {
   const m = saved.meta;
   $('source').textContent = `Showing saved results (${m.days === 7 ? 'one simulated week' : `${m.days} days`} per run, made ${m.made}). The maps show each park at the end of its run. Press "Run it live" to watch them run on your computer.`;
 }
+let designSection = null;
 renderAssumptions(); renderTabs(); drawSides(); renderResults();
+designSection = await setupDesignSection({ L, money, num, pct, css, fit, fillPolys, mix, getA: () => A, dataset, computed });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { drawSides(); renderResults(); });
 

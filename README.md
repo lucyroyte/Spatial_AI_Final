@@ -126,6 +126,7 @@ Following the *Spatial AI → Spatial Agents* workshop, two kinds of agent, **vi
 - **The ledger** (`js/economy.js`) counts quantities only: minutes paid, worked, on break and standing by, battery used, engine minutes, robots owned, and damage made and repaired on each parcel. Prices are applied on the page (`js/econ-costs.js`, with a source for each number), so editing an assumption updates every result without running the parks again.
 - **Saved results.** `node tools/bake_robots_vs_people.mjs [days] [visitors]` runs the six parks in parallel and writes `data/robots-vs-people.json`, which the page shows as soon as it opens. **Run it live** runs them in web workers (`js/econ-worker.js`) and draws them as they go; a simulated week takes about two minutes per park.
 - With `workforce` left out of an environment, the park runs exactly as before (robots).
+- **A park designed for the winner.** The page picks the winning workforce (by default, the cheapest park-day in good shape: cost a day divided by the share of the park in good shape, minute by minute, with lawns weighted by area) and shows a park design evolved for it. A design (`env.design`, `DESIGN_FX` in `js/economy.js`) can add litter bins at busy junctions and sights (most litter dropped within 80 ft goes in), strengthen sections of the Ramble's fence (a fifth as likely to break), lay reinforced turf (a third of the wear), let lawns grow as meadow (no mowing, half the people), and rest lawns for the week. `js/park-design.js` prices the changes and evolves designs: each epoch runs a few variations for one park day with the winning workforce and keeps the cheapest park-day in good shape. `node tools/bake_park_design.mjs [epochs] [kids]` evolves a design for each workforce and tests it over the three trial weeks, writing `data/park-design.json`; the page can also evolve one live.
 
 ## Code
 
@@ -148,6 +149,7 @@ Following the *Spatial AI → Spatial Agents* workshop, two kinds of agent, **vi
 | `js/designer-ui.js` | The designer panel: side-by-side rounds, epochs, the score chart, maps and the results download. |
 | `js/economy.js` | The human crew (shifts, breaks, call-ins) and the upkeep ledger, mixed into the model. |
 | `js/econ-costs.js` | The robots vs. people assumptions with sources, and the sums that turn a run's quantities into cost, energy and CO₂. |
+| `js/park-design.js`, `js/design-page.js` | Park designs for the winning workforce: the changes, their prices, evolving them, and the page section. |
 | `js/econ-plan.js`, `js/econ-worker.js`, `js/econ-frame.js`, `js/econ-page.js` | The three trials, the worker that runs one park, the live map snapshot, and the comparison page. |
 | `js/geometry.js` | Polygon helpers. |
 

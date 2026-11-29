@@ -4,7 +4,7 @@
 import * as G from './geometry.js';
 import { Nav } from './nav.js';
 import { AgentBehaviors } from './agents.js';
-import { EconomyBehaviors, CREW } from './economy.js';
+import { EconomyBehaviors, CREW, DESIGN_FX } from './economy.js';
 
 // Tunable constants for every rule. One time step is one minute.
 export const RULES = {
@@ -173,6 +173,7 @@ export class Model {
     this.visitorTarget = this.people.length;
     this.history = [];
     if (env?.visitors) this.addVisitors(env.visitors);
+    this.applyDesign(env?.design);
     this.econReset();
     this.note(env ? `Environment loaded: ${this.signposts.length} signposts, ${env.closed?.length || 0} lawns closed, $${env.budget}k budget.` : 'Example scene loaded: the Lake and the Ramble, Central Park.');
   }
@@ -274,7 +275,7 @@ export class Model {
   woodsOccupied() { return this.people.some((p) => p.location === 'woods'); }
   lakeOverflowing() { return this.lake.waterLevel > 0; }
   duckweedCover() { let s = 0; for (const v of this.duckweed) s += v; return s / this.duckweed.length; }
-  lawnCapacity(l) { return Math.floor(l.area / RULES.LAWN_SQFT_PER_PERSON); }
+  lawnCapacity(l) { return Math.floor((l.area / RULES.LAWN_SQFT_PER_PERSON) * (l.meadow ? DESIGN_FX.MEADOW_CAPACITY : 1)); }
   shoreDist(p) { // ft from a point in the lake to the nearest land cell (approximate)
     const L = this.layout, c = L.cellAt(p);
     if (c < 0 || L.label[c] !== L.lake.index) return 0;
@@ -791,7 +792,7 @@ export class Model {
   lawnNeeds(l) {
     if (l.status === 'reseeding') return null;
     if (l.wear > RULES.NEEDS_RESEEDING) return 'reseed';
-    if (l.grassHeight > RULES.NEEDS_MOWING) return 'mow';
+    if (l.grassHeight > RULES.NEEDS_MOWING && !l.meadow) return 'mow';
     return null;
   }
 
@@ -1145,7 +1146,7 @@ export class Model {
     for (const l of this.litter) messOn.set(l.location, (messOn.get(l.location) || 0) + 1);
     for (const l of this.lawns) {
       all += l.area;
-      if (l.grassHeight <= R.NEEDS_MOWING && l.wear <= R.NEEDS_RESEEDING && l.standingWater <= R.PERSON_MAX_WATER && !messOn.get(l.id)) ok += l.area;
+      if ((l.meadow || l.grassHeight <= R.NEEDS_MOWING) && l.wear <= R.NEEDS_RESEEDING && l.standingWater <= R.PERSON_MAX_WATER && !messOn.get(l.id)) ok += l.area;
     }
     const lawnShare = ok / all;
     const broken = this.fences.filter((f) => f.status === 'broken').length;
@@ -1184,7 +1185,7 @@ export class Model {
       const n = this.peopleIn(l.id).length + 2 * this.dogsIn(l.id).length;
       const mult = l.overflow ? 3 : l.standingWater > 0.05 ? 2 : 1;
       const before = l.wear;
-      l.wear = Math.min(100, l.wear + R.WEAR_PER_PERSON * n * mult);
+      l.wear = Math.min(100, l.wear + R.WEAR_PER_PERSON * n * mult * (l.tough ? DESIGN_FX.TURF : 1));
       if (before <= R.NEEDS_RESEEDING && l.wear > R.NEEDS_RESEEDING) this.note(`${l.name} is over 70% worn and needs reseeding.`, true);
       if (l.wear <= R.NEEDS_RESEEDING) {
         const g = l.grassHeight;
@@ -1215,14 +1216,14 @@ export class Model {
       if (p.activity === 'walking' && p.activity !== 'boating') {
         const chance = RULES.FENCE_BREAK_CHANCE * (0.2 + 3 * pers.fenceHopper);
         for (const f of this.fences) {
-          if (f.status === 'intact' && Math.abs(f.a.x - p.x) < 60 && Math.abs(f.a.y - p.y) < 60 && G.closestOnSegment(p, f.a, f.b).d < RULES.FENCE_NEAR && this.rand() < chance) {
+          if (f.status === 'intact' && Math.abs(f.a.x - p.x) < 60 && Math.abs(f.a.y - p.y) < 60 && G.closestOnSegment(p, f.a, f.b).d < RULES.FENCE_NEAR && this.rand() < chance * (f.tough ? DESIGN_FX.FENCE : 1)) {
             f.status = 'broken';
             this.note(`${p.id} broke fence ${f.id}.`, true);
             break;
           }
         }
       }
-      if (this.rand() < RULES.LITTER_CHANCE * (0.2 + 6 * pers.litterbug)) this.dropLitterBy(p, true);
+      if (this.rand() < RULES.LITTER_CHANCE * (0.2 + 6 * pers.litterbug) && !this.binCatches(p)) this.dropLitterBy(p, true);
     }
   }
 

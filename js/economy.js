@@ -32,6 +32,22 @@ export const CREW = {
   PREFIX: { mower: 'G', steward: 'W', skimmer: 'F' },
 };
 
+// Changes to the park itself that cut the damage visitors do (env.design).
+// With no design, none of these apply and the park runs as before.
+//   bins     litter bins at busy spots: most litter dropped near one goes in it
+//   fences   sturdier sections of the Ramble's fence: much harder to break
+//   tough    lawns laid with reinforced turf: wear down much more slowly
+//   meadow   lawns let grow as meadow: never need mowing, but hold fewer people
+//   closed   lawns rested for the week (env.closed): no wear, but no visitors
+export const DESIGN_FX = {
+  BIN_REACH: 80,          // ft from a bin within which litter can go in it
+  BIN_CATCH: 0.75,        // share of that litter that does
+  FENCE: 0.2,             // × the chance a sturdier fence section breaks
+  TURF: 0.35,             // × the wear on reinforced turf
+  MEADOW_CAPACITY: 0.5,   // × the people a meadow holds
+  STRETCHES: 8,           // the Ramble's fence, split into this many sections
+};
+
 // Parcels of the park, for the spatial ledger: each lawn, the Ramble, the
 // Lake, and the paths together.
 const parcelOf = (r) => (!r ? 'paths' : r.kind === 'path' ? 'paths' : r.id);
@@ -39,6 +55,45 @@ const WORKING = new Set(['traveling', 'mowing', 'reseeding', 'repairing', 'colle
 const DAMAGE = ['trash', 'poop', 'hole', 'fence', 'turf'];
 
 export const EconomyBehaviors = {
+  // ---------- park design ----------
+  // The spots and pieces a design can change, the same for every run.
+  designSpace() {
+    if (this._space) return this._space;
+    const L = this.layout;
+    // Bin spots: the busy junctions and entrances (where signposts can go) and the sights.
+    const spots = this.allSignposts.map((sp) => ({ x: sp.x, y: sp.y, what: 'junction' }));
+    for (const pl of this.places) if (pl.kind === 'sight' && pl.at && !spots.some((q) => Math.hypot(q.x - pl.at.x, q.y - pl.at.y) < 60)) spots.push({ x: pl.at.x, y: pl.at.y, what: pl.label });
+    // Fence sections: the fence split by angle around the middle of the Ramble.
+    const c = L.woods.anchor, K = DESIGN_FX.STRETCHES;
+    const stretch = L.fences.map((f) => {
+      const a = Math.atan2((f.a.y + f.b.y) / 2 - c.y, (f.a.x + f.b.x) / 2 - c.x);
+      return Math.min(K - 1, Math.floor(((a + Math.PI) / (2 * Math.PI)) * K));
+    });
+    const stretches = Array.from({ length: K }, (_, i) => ({ i, n: stretch.filter((s) => s === i).length, ft: L.fences.reduce((t, f, k) => t + (stretch[k] === i ? Math.hypot(f.b.x - f.a.x, f.b.y - f.a.y) : 0), 0) }));
+    const lawns = L.lawns.map((l) => ({ id: l.id, name: l.name, area: l.area }));
+    this._space = { spots, stretch, stretches, lawns };
+    return this._space;
+  },
+  applyDesign(d) {
+    this.design = d || null;
+    this.bins = [];
+    if (!d) return;
+    const sp = this.designSpace();
+    this.bins = (d.bins || []).map((i) => sp.spots[i]).filter(Boolean);
+    for (const l of this.lawns) { l.tough = (d.tough || []).includes(l.id); l.meadow = (d.meadow || []).includes(l.id); }
+    const strong = new Set(d.fences || []);
+    this.fences.forEach((f, k) => { f.tough = strong.has(sp.stretch[k]); });
+  },
+  // Litter a visitor is about to drop: does it go in a bin instead?
+  binCatches(p) {
+    if (!this.bins.length) return false;
+    const R = DESIGN_FX.BIN_REACH;
+    if (!this.bins.some((b) => Math.abs(b.x - p.x) < R && Math.abs(b.y - p.y) < R && Math.hypot(b.x - p.x, b.y - p.y) < R)) return false;
+    if (this.rand() >= DESIGN_FX.BIN_CATCH) return false;
+    if (this.econ) this.econ.binned++;
+    return true;
+  },
+
   idPrefix(kind) {
     if (this.workforce === 'humans') return CREW.PREFIX[kind];
     return kind === 'mower' ? 'M' : kind === 'steward' ? 'S' : 'K';
@@ -117,6 +172,8 @@ export const EconomyBehaviors = {
       paidMin: kinds(), workMin: kinds(), breakMin: kinds(), standbyMin: kinds(), callInMin: kinds(), hires: kinds(),
       ownedMin: kinds(), usedPct: kinds(), chargeMin: kinds(), engineMin: 0, peak: kinds(),
       waits: { litter: [0, 0], fence: [0, 0] },   // [total minutes, count]
+      binned: 0,
+      good: { lawns: 0, woods: 0, lake: 0, n: 0 },   // share of the park in good shape, summed per minute
       parcels, days: [],
     };
     for (const r of this.robots()) if (r.human) this.econ.hires[r.kind]++;
@@ -174,6 +231,9 @@ export const EconomyBehaviors = {
       else if (d < 0) P[l.id].fixed.turf += (-d / 100) * l.area;
       this._wear[i] = l.wear;
     });
+    // How much of the park is in good shape: the lawn area that looks good, the Ramble, the Lake.
+    const st = this.day.now;
+    if (st) { E.good.lawns += st.lawnShare; E.good.woods += st.woods ? 1 : 0; E.good.lake += st.lake ? 1 : 0; E.good.n++; }
     // Shift changes and the end of each day.
     const ds = this.day.steps;
     if (this.workforce === 'humans' && ds % CREW.SHIFT === 0) {
@@ -204,7 +264,7 @@ export const EconomyBehaviors = {
       callInMin: clone(E.callInMin), hires: clone(E.hires), ownedMin: clone(E.ownedMin), usedPct: clone(E.usedPct),
       chargeMin: clone(E.chargeMin), engineMin: E.engineMin, peak: clone(E.peak),
       robotsOwned: this.workforce === 'robots' ? { mower: this.mowers.length, steward: this.stewards.length, skimmer: this.skimmers.length } : null,
-      waits: clone(E.waits), parcels: light ? null : clone(E.parcels), outstanding: light ? null : this.outstanding(),
+      waits: clone(E.waits), binned: E.binned, good: clone(E.good), design: this.design, parcels: light ? null : clone(E.parcels), outstanding: light ? null : this.outstanding(),
       history: this.history.map((h) => ({ ...h })),
       visitors: { left: v.left, places: v.places, onTime: v.onTime, minutes: v.minutes },
       rain: this.env?.rain === 'week' ? this.weekRain.slice() : null,

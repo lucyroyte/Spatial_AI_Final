@@ -112,6 +112,11 @@ export function costs(s, A) {
   const avg = (k) => (h.length ? h.reduce((t, d) => t + d[k], 0) / h.length : 0);
   out.presentable = { lawns: avg('lawns'), woods: avg('woods'), lake: avg('lake') };
   out.park = (out.presentable.lawns + out.presentable.woods + out.presentable.lake) / 3;
+  // A smoother measure than the daily goal: the share of the park in good
+  // shape, minute by minute (lawns by area). Falls back to the goal shares.
+  const G = s.good;
+  out.goodParts = G && G.n ? { lawns: G.lawns / G.n, woods: G.woods / G.n, lake: G.lake / G.n } : { ...out.presentable };
+  out.good = (out.goodParts.lawns + out.goodParts.woods + out.goodParts.lake) / 3;
   let made = 0, fixed = 0, left = 0;
   out.parcels = Object.values(s.parcels || {}).map((p) => {
     const o = s.outstanding[p.id];
@@ -142,7 +147,8 @@ export function average(list) {
     paidHours: m((x) => x.paidHours), workHours: m((x) => x.workHours), idleHours: m((x) => x.idleHours), headcount: m((x) => x.headcount),
     purchase: m((x) => x.purchase || 0),
     presentable: { lawns: m((x) => x.presentable.lawns), woods: m((x) => x.presentable.woods), lake: m((x) => x.presentable.lake) },
-    park: m((x) => x.park),
+    park: m((x) => x.park), good: m((x) => x.good),
+    goodParts: { lawns: m((x) => x.goodParts.lawns), woods: m((x) => x.goodParts.woods), lake: m((x) => x.goodParts.lake) },
     damage: { made: m((x) => x.damage.made), fixed: m((x) => x.damage.fixed), left: m((x) => x.damage.left) },
     litterWait: m((x) => x.litterWait), fenceWait: m((x) => x.fenceWait), utilization: m((x) => x.utilization),
     visitors: { left: m((x) => x.visitors.left), places: m((x) => x.visitors.places) },
