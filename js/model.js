@@ -4,6 +4,7 @@
 import * as G from './geometry.js';
 import { Nav } from './nav.js';
 import { AgentBehaviors } from './agents.js';
+import { EconomyBehaviors, CREW } from './economy.js';
 
 // Tunable constants for every rule. One time step is one minute.
 export const RULES = {
@@ -74,6 +75,9 @@ export class Model {
   reset(env = null) {
     const L = this.layout;
     this.env = env;
+    // Who does the upkeep: the robot fleet, or a human crew (see economy.js).
+    this.workforce = env?.workforce === 'humans' ? 'humans' : 'robots';
+    if (env?.rain === 'week') this.weekRain = this.weekWeather(env.seed ?? 1, 7);
     this.rand = G.mulberry32(env?.seed ?? 20261105);
     this.time = 0;
     this.setupAgents();
@@ -158,21 +162,25 @@ export class Model {
     for (const [r, type] of lit) this.makeLitter(this.randomPointIn(r), type);
     this.makeLitter(this.randomLakePoint(30), 'trash');
 
-    this.buyRobot('mower', this.randomPointIn(near('path', c, 1)), true);
-    this.buyRobot('steward', this.randomPointIn(near('path', c, 3)), true);
-    this.buyRobot('skimmer', this.randomLakePoint(40), true);
+    if (this.workforce === 'humans') this.startShift();
+    else {
+      this.buyRobot('mower', this.randomPointIn(near('path', c, 1)), true);
+      this.buyRobot('steward', this.randomPointIn(near('path', c, 3)), true);
+      this.buyRobot('skimmer', this.randomLakePoint(40), true);
+    }
 
     this.day = { number: 1, steps: 0, ok: { lawns: 0, woods: 0, lake: 0 }, now: this.presentable() };
     this.visitorTarget = this.people.length;
     this.history = [];
     if (env?.visitors) this.addVisitors(env.visitors);
+    this.econReset();
     this.note(env ? `Environment loaded: ${this.signposts.length} signposts, ${env.closed?.length || 0} lawns closed, $${env.budget}k budget.` : 'Example scene loaded: the Lake and the Ramble, Central Park.');
   }
   signCost() { return this.signposts.length * RULES.SIGN_PRICE; }
 
   // An environment's weather plan, by minute of the day.
   stepWeatherPlan() {
-    const plan = { shower: [90, 180, 'light'], storm: [120, 210, 'heavy'] }[this.env?.rain];
+    const plan = { shower: [90, 180, 'light'], storm: [120, 210, 'heavy'] }[this.todaysRain()];
     if (!plan) return;
     const t = this.day.steps;
     this.weather.rainIntensity = t >= plan[0] && t < plan[1] ? plan[2] : 'none';
@@ -435,16 +443,17 @@ export class Model {
     for (const p of this.people) this.stepPerson(p);
     for (const d of this.dogs) this.stepDog(d);
     for (const b of [...this.boats]) this.stepBoat(b);
-    for (const m of this.mowers) this.stepMower(m);
-    for (const s of this.stewards) this.stepSteward(s);
-    for (const k of this.skimmers) this.stepSkimmer(k);
-    for (const r of this.robots()) { this.stepBattery(r); this.recordTrail(r); }
+    for (const m of this.mowers) if (!m.onBreak) this.stepMower(m);
+    for (const s of this.stewards) if (!s.onBreak) this.stepSteward(s);
+    for (const k of this.skimmers) if (!k.onBreak) this.stepSkimmer(k);
+    for (const r of this.robots()) { if (r.human) this.stepShift(r); else this.stepBattery(r); this.recordTrail(r); }
     this.stepSenses();
     this.stepGrowth();
     this.stepChances();
     this.stepLitter();
     if (this.autoRobots && this.time % RULES.CONTROLLER_EVERY === 0) this.runController();
     this.stepGoal();
+    this.stepEconomy();
   }
 
   stepWater() {
@@ -664,15 +673,17 @@ export class Model {
 
   // ---------- robots ----------
   buyRobot(kind, pos, initial = false) {
-    const r = { kind, id: this.newId(kind === 'mower' ? 'M' : kind === 'steward' ? 'S' : 'K'), x: pos.x, y: pos.y, state: 'idle', route: [], target: null, note: '', battery: 100, role: kind === 'steward' ? 'general' : null, recalled: false };
+    const r = { kind, id: this.newId(this.idPrefix(kind)), x: pos.x, y: pos.y, state: 'idle', route: [], target: null, note: '', battery: 100, role: kind === 'steward' ? 'general' : null, recalled: false };
     r.location = this.regionIdAt(r);
     r.price = RULES.PRICE[kind];
+    if (this.workforce === 'humans') this.hire(r);
     r.trail = [{ x: r.x, y: r.y, t: this.time }]; r.distance = 0; r.boughtAt = this.time;
     this.initRobotMind(r);
     if (kind === 'mower') { r.targetLawn = null; r.task = null; this.mowers.push(r); }
     if (kind === 'steward') { r.work = 0; this.stewards.push(r); }
     if (kind === 'skimmer') this.skimmers.push(r);
-    if (!initial) this.note(`Robot ${r.id} (${kind}) bought for $${(r.price / 1000).toFixed(0)}k.`);
+    if (!initial && r.human) this.note(`${CREW.NAMES[kind]} ${r.id} called in.`);
+    else if (!initial) this.note(`Robot ${r.id} (${kind}) bought for $${(r.price / 1000).toFixed(0)}k.`);
     return r;
   }
   // Where each robot has been: a point whenever it has moved 5 ft, for the last 4 hours.
@@ -706,6 +717,7 @@ export class Model {
     const v = Math.round(this.duckweed[r.target.id]);
     return `${r.state === 'eating' ? 'Eating' : 'Going to'} duckweed (${v}% cover)${r.note ? ` (${r.note})` : ''}`;
   }
+  speedOf(r) { return r.human ? CREW.SPEED[r.kind] : RULES.SPEED[r.kind]; }
   fleetCost() { return this.robots().reduce((s, r) => s + r.price, 0); }
   home(r) { return r.kind === 'skimmer' ? this.center.dock : this.center.position; }
   deployed(r) { return r.state !== 'docked' && !r.recalled && r.state !== 'returning' && r.state !== 'charging'; }
@@ -747,7 +759,7 @@ export class Model {
     return this.route(r, this.center.position, { maxExpand: 250000 });
   }
   stepReturning(r) {
-    if (r.route.length) { this.robotMove(r, RULES.SPEED[r.kind]); if (r.route.length) return true; }
+    if (r.route.length) { this.robotMove(r, this.speedOf(r)); if (r.route.length) return true; }
     if (G.dist(r, this.home(r)) > 6) { r.route = this.routeHome(r) || [{ ...this.home(r) }]; return true; }
     r.state = r.battery >= 100 && r.recalled ? 'docked' : 'charging';
     return true;
@@ -797,7 +809,7 @@ export class Model {
     }
     const lawn = this.byId[m.targetLawn];
     if (m.state === 'traveling') {
-      if (m.route.length) { this.robotMove(m, RULES.SPEED.mower); if (m.route.length) { if (m.blocked > 40) { this.releaseTask(m); m.state = 'idle'; m.route = []; } return; } }
+      if (m.route.length) { this.robotMove(m, this.speedOf(m)); if (m.route.length) { if (m.blocked > 40) { this.releaseTask(m); m.state = 'idle'; m.route = []; } return; } }
       if (m.task === 'reseed' && lawn.status !== 'reseeding') {
         lawn.status = 'reseeding'; lawn.pendingReseed = true; lawn.reseedTimer = 0;
         this.note(`${lawn.name} closed for reseeding; people move to the nearest path.`, true);
@@ -824,7 +836,7 @@ export class Model {
       if (m.state === 'mowing' && this.peopleIn(lawn.id).length + this.dogsIn(lawn.id).length > 0) { m.note = 'paused: people on the lawn'; return; }
       if (m.state === 'mowing' && lawn.standingWater > 0.05) { m.note = 'paused: standing water'; return; }
       m.note = '';
-      const res = this.robotMove(m, RULES.SPEED.mower);
+      const res = this.robotMove(m, this.speedOf(m));
       if (res === 'blocked') m.route.shift();
       if (!m.route.length) {
         if (m.state === 'mowing') { lawn.grassHeight = RULES.MOW_TO; this.note(`${m.id} mowed ${lawn.name} to 5″.`); }
@@ -879,7 +891,7 @@ export class Model {
     if (t.type === 'fence' && this.fences.find((f) => f.id === t.id).status === 'intact') { s.state = 'idle'; s.target = null; return; }
     if (s.state === 'traveling') {
       if (s.route.length) {
-        this.robotMove(s, RULES.SPEED.steward);
+        this.robotMove(s, this.speedOf(s));
         if (s.blocked > 40) { s.state = 'idle'; s.target = null; s.route = []; return; }
         if (s.route.length) return;
       }
@@ -917,12 +929,12 @@ export class Model {
       return;
     }
     if (s.state === 'weeding') {
-      if (s.location === 'woods') this.woods.weedCover = Math.max(0, this.woods.weedCover - RULES.WEEDING_RATE);
+      if (s.location === 'woods') this.woods.weedCover = Math.max(0, this.woods.weedCover - RULES.WEEDING_RATE * (s.human ? CREW.WEEDING : 1));
       s.work++;
       const urgent = s.role === 'general' && s.work % 15 === 0 && (this.repairableFence(s) || this.nearestLitter(s, false));
       if (this.woods.weedCover <= RULES.WEED_DONE || urgent) { s.state = 'idle'; s.target = null; s.route = []; return; }
       if (!s.route.length) s.route = this.route(s, this.randomPointIn(this.woods, true), { maxExpand: 60000 }) || [];
-      this.robotMove(s, RULES.SPEED.steward * 0.4);
+      this.robotMove(s, this.speedOf(s) * 0.4);
     }
   }
 
@@ -1004,7 +1016,7 @@ export class Model {
       const b = this.boats.reduce((a, c) => (G.dist(c, k) < G.dist(a, k) ? c : a));
       for (const turn of [0, 0.6, -0.6, 1.2, -1.2, 2]) {
         const a = Math.atan2(k.y - b.y, k.x - b.x) + turn;
-        const q = { x: k.x + Math.cos(a) * RULES.SPEED.skimmer, y: k.y + Math.sin(a) * RULES.SPEED.skimmer };
+        const q = { x: k.x + Math.cos(a) * this.speedOf(k), y: k.y + Math.sin(a) * this.speedOf(k) };
         if (this.shoreDist(q) >= 4) { k.x = q.x; k.y = q.y; break; }
       }
       k.note = 'keeping 10 ft from boats'; k.route = [];
@@ -1033,7 +1045,7 @@ export class Model {
       const before = { x: k.x, y: k.y };
       if (k.route.length) {
         const t = k.route[0];
-        const d = G.dist(k, t), step = Math.min(d, RULES.SPEED.skimmer);
+        const d = G.dist(k, t), step = Math.min(d, this.speedOf(k));
         const q = d ? { x: k.x + ((t.x - k.x) / d) * step, y: k.y + ((t.y - k.y) / d) * step } : t;
         if (nearBoat(q)) { k.note = 'waiting for a boat to pass'; return; }
         k.x = q.x; k.y = q.y;
@@ -1048,7 +1060,7 @@ export class Model {
     }
     if (k.state === 'eating') {
       const i = k.target.id;
-      this.duckweed[i] = Math.max(0, this.duckweed[i] - RULES.SKIM_RATE);
+      this.duckweed[i] = Math.max(0, this.duckweed[i] - RULES.SKIM_RATE * (k.human ? CREW.SKIMMING : 1));
       if (this.duckweed[i] <= 0.5) {
         const n = cells[i].nbrs.filter((j) => this.duckweed[j] > 5).sort((a, b) => this.duckweed[b] - this.duckweed[a])[0];
         if (n !== undefined) { k.target = { type: 'cell', id: n }; k.route = [{ x: cells[n].x, y: cells[n].y }]; k.state = 'traveling'; } else { k.state = 'idle'; k.target = null; }
@@ -1105,10 +1117,10 @@ export class Model {
             r.recalled = false;
             if (role) r.role = role;
             actions.push(`deployed ${r.id}${role ? ` as ${role} steward` : ''}`);
-          } else if (this.fleetCost() + RULES.PRICE[kind] <= this.budget) {
+          } else if (this.canAdd(kind, RULES.PRICE[kind], this.budget)) {
             r = this.buyRobot(kind, kind === 'skimmer' ? { ...this.center.dock } : { ...this.center.position });
             if (role) r.role = role;
-            actions.push(`bought ${r.id}${role ? ` (${role})` : ''}`);
+            actions.push(`${r.human ? 'called in' : 'bought'} ${r.id}${role ? ` (${role})` : ''}`);
           }
         } else if (have.length > w) {
           const extra = have.find((x) => x.state === 'idle' && x.role !== 'general');
@@ -1365,4 +1377,4 @@ export class Model {
   setBudget(v) { this.budget = Math.max(0, Math.round(v / 1000) * 1000); return { ok: true }; }
   toggleAuto() { this.autoRobots = !this.autoRobots; this.note(`Robot controller ${this.autoRobots ? 'on' : 'off'}.`); return { ok: true }; }
 }
-Object.assign(Model.prototype, AgentBehaviors);
+Object.assign(Model.prototype, AgentBehaviors, EconomyBehaviors);

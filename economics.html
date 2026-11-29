@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Robots vs. People</title>
+  <meta name="description" content="The same Central Park simulation kept up by a human crew and by a robot fleet, side by side, over three simulated weeks: cost, energy, carbon, time, and the damage visitors do to each parcel of the park.">
+  <link rel="stylesheet" href="econ.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><strong>Robots vs. People</strong><span>Who should clean up after the park's visitors?</span></div>
+    <a class="back" href="./">← Back to the park</a>
+  </header>
+
+  <main>
+    <section class="intro">
+      <h1>Who should clean up after the park's visitors: a human crew or a fleet of robots?</h1>
+      <p>Visitors wear out the lawns, drop litter, let their dogs dig and break the Ramble's fences. Somebody has to repair it. This page runs the same park twice at once: once with a <b class="who humans">human crew</b> on 8-hour shifts and once with the <b class="who robots">robot fleet</b>. Each pair is run for three different weeks of weather and visitors (three trials), and the averages are compared at the end.</p>
+      <p class="muted">Both runs in a trial start from the same park, the same visitors and the same week of weather, and the same controller decides how many workers or robots each job needs. So the differences come from who does the work. <a href="#method">How it works and what is assumed</a>.</p>
+    </section>
+
+    <section class="controls card" aria-label="Run the comparison">
+      <div class="ctl-row">
+        <label>Length <select id="len">
+          <option value="1">1 day (about a minute)</option>
+          <option value="3">3 days (a few minutes)</option>
+          <option value="7" selected>1 week (5 to 10 minutes)</option>
+        </select></label>
+        <label>Visitors in the park at once <input id="vis" type="number" min="5" max="80" value="30"></label>
+        <label>Robot budget $<input id="budget" type="number" min="40" max="600" step="10" value="150">k</label>
+        <label>Most crew on site at once <input id="crew" type="number" min="3" max="20" value="10"></label>
+        <button id="run" class="primary">Run it live</button>
+        <button id="stop" hidden>Stop</button>
+      </div>
+      <p id="source" class="muted"></p>
+      <div id="progress" class="progress"></div>
+    </section>
+
+    <section class="live card" aria-label="The two parks side by side">
+      <div class="live-head">
+        <h2>Side by side</h2>
+        <div class="tabs" role="tablist" id="trial-tabs"></div>
+        <div id="week" class="week"></div>
+      </div>
+      <div class="pair">
+        <figure class="side" id="side-humans">
+          <figcaption><b class="who humans">Human crew</b><span class="clock"></span></figcaption>
+          <canvas width="560" height="520" aria-label="Map of the park kept up by the human crew"></canvas>
+          <div class="tally"></div>
+        </figure>
+        <figure class="side" id="side-robots">
+          <figcaption><b class="who robots">Robot fleet</b><span class="clock"></span></figcaption>
+          <canvas width="560" height="520" aria-label="Map of the park kept up by the robot fleet"></canvas>
+          <div class="tally"></div>
+        </figure>
+      </div>
+      <div class="key">
+        <span><i class="k-sq"></i>mowing (ride-on mower or mower robot)</span>
+        <span><i class="k-dot"></i>litter, fences and weeds (park worker or steward robot)</span>
+        <span><i class="k-dia"></i>duckweed and floating litter (skiff worker or skimmer robot)</span>
+        <span><i class="k-hollow"></i>on a break, standing by or charging</span>
+        <span><i class="k-person"></i>visitor</span>
+        <span><i class="k-litter"></i>litter, poop or a hole</span>
+        <span><i class="k-fence"></i>broken fence</span>
+        <span><i class="k-worn"></i>worn lawn</span>
+        <span><i class="k-duck"></i>duckweed on the lake</span>
+      </div>
+    </section>
+
+    <section class="results" aria-label="Results">
+      <h2>Average of the three trials</h2>
+      <p id="res-note" class="muted"></p>
+      <div id="tiles" class="tiles"></div>
+      <div class="two">
+        <div class="card">
+          <h3>What the upkeep cost</h3>
+          <p class="muted">Average for the whole run, by what the money went on.</p>
+          <div id="breakdown"></div>
+          <p id="payback" class="callout"></p>
+        </div>
+        <div class="card">
+          <h3>Cost day by day</h3>
+          <p class="muted">Running total for each trial (thin lines) and their average (thick line).</p>
+          <div id="daily" class="chart"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Each trial</h3>
+        <div class="scroll"><table id="trials" class="table"></table></div>
+      </div>
+    </section>
+
+    <section class="spatial" aria-label="The park as a patchwork of parcels">
+      <h2>The park as a patchwork of parcels</h2>
+      <p class="muted">Every lawn, the Ramble and the Lake keeps its own bill: the damage visitors did there, valued at what it costs to repair, what got repaired, and what upkeep was spent there (the crew's or the robots' cost, split by where they worked). Averages of the three trials. Damage done includes wear already on the lawns when the week starts, and it differs between crew and robots because a lawn that gets reseeded can be worn down again.</p>
+      <div class="maps3">
+        <figure><figcaption>Damage visitors did, $ per acre</figcaption><canvas id="map-made" width="380" height="350"></canvas></figure>
+        <figure><figcaption>Left unrepaired at the end: <b class="who humans">crew</b></figcaption><canvas id="map-left-humans" width="380" height="350"></canvas></figure>
+        <figure><figcaption>Left unrepaired at the end: <b class="who robots">robots</b></figcaption><canvas id="map-left-robots" width="380" height="350"></canvas></figure>
+      </div>
+      <div id="ramp" class="ramp"></div>
+      <div class="card"><div class="scroll"><table id="parcels" class="table"></table></div></div>
+    </section>
+
+    <section id="method" class="method">
+      <h2>How it works</h2>
+      <div class="two">
+        <div class="card">
+          <h3>What changes between the two parks</h3>
+          <ul>
+            <li><b>Shifts instead of batteries.</b> The crew works two 8-hour shifts, 6:00 to 14:00 and 14:00 to 22:00, and is paid for every minute on site, including two 15-minute breaks, a 30-minute meal and time standing by at the robot center with nothing to do. Robots cost nothing while parked, but have to go back and recharge when their battery runs low.</li>
+            <li><b>Calling people in.</b> The same controller that buys robots calls workers in, up to the crew limit. Anyone called in is paid at least 4 hours, as New York's <a href="https://regulations.justia.com/states/new-york/title-12/chapter-ii/subchapter-b/part-142/subpart-142-2/section-142-2-3">call-in pay rule</a> requires, so nobody is called in during a shift's last hour.</li>
+            <li><b>Different tools.</b> A groundskeeper on a ride-on mower mows twice as fast as a mower robot but burns gas. A park worker weeds the Ramble twice as fast as a steward robot. A skiff worker raking duckweed from a rowed boat is slower than a skimmer robot and clears half as much per minute.</li>
+            <li><b>Weather.</b> Each trial's week has dry days, showers and storms. People shelter during storms (still paid); robots keep going unless the ground floods.</li>
+            <li><b>Everything else is the same:</b> both see only what is in front of them, report litter and broken fences to the same job board, and walk the same paths.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>What is measured</h3>
+          <ul>
+            <li><b>Cost:</b> wages and benefits, supervision, equipment and gas for the crew; the robots paid off over their life, maintenance, a fleet technician and electricity for the robots.</li>
+            <li><b>Energy and carbon:</b> gas burned (converted at 33.7 kWh a gallon, EPA's figure for comparing fuels) against electricity drawn from New York City's grid.</li>
+            <li><b>Time:</b> how long litter and broken fences wait before someone fixes them, and how many of the hours paid for, or robot hours owned, went on actual work.</li>
+            <li><b>The park:</b> how much of the day the lawns, the Ramble and the Lake are presentable (the park's daily goal), and the dollar value of the damage visitors did, the damage repaired and the damage left.</li>
+          </ul>
+          <p class="muted">The simulation only counts quantities (hours, battery used, gallons, damage). Prices are applied afterwards, so you can change any number below and every result on this page updates without running the parks again.</p>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Assumptions <button id="reset-a" class="small">Reset to the defaults</button></h3>
+        <div id="assumptions"></div>
+      </div>
+      <div class="card">
+        <h3>Limits</h3>
+        <ul>
+          <li>Robot prices are the park model's own. Real commercial machines cost more (see their sources), and robot weeding and fence repair in woodland are far less proven than the model assumes.</li>
+          <li>Nobody here gets sick, quits or needs training, and no robot is stolen or vandalized. The crew's commute and the carbon from making the robots and their batteries are left out.</li>
+          <li>Lawns are hard to keep presentable in this model with either workforce; the comparison is about the difference between the two, not the level.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <div id="tip" class="tip" hidden></div>
+  <script type="module" src="js/econ-page.js"></script>
+</body>
+</html>
