@@ -14,8 +14,14 @@ const LONG = { humans: 'the human crew', robots: 'the robot fleet' };
 
 export async function setupDesignSection(ctx) {
   const { L, money, num, pct, css, fit, fillPolys, mix } = ctx;
-  let baked = null;
-  try { baked = await (await fetch('data/park-design.json')).json(); } catch { /* none yet */ }
+  // Two saved searches: one where visitors' experience counts against a
+  // design, one where only upkeep cost and the park's condition count.
+  const bakedBy = { 1: null, 0: null };
+  const load = async (f) => { try { const r = await fetch(f); return r.ok ? await r.json() : null; } catch { return null; } };
+  [bakedBy[1], bakedBy[0]] = await Promise.all([load('data/park-design.json'), load('data/park-design-novisitors.json')]);
+  const weight = () => Number(document.querySelector('input[name="vweight"]:checked')?.value ?? 1);
+  const bakedNow = () => bakedBy[weight()] || null;
+  const baked = bakedBy[1] || bakedBy[0];
   const STORE = 'robots-vs-people:design-prices';
   let P = designPriceDefaults();
   try { Object.assign(P, JSON.parse(localStorage.getItem(STORE) || '{}')); } catch { /* storage may be blocked */ }
@@ -76,7 +82,8 @@ export async function setupDesignSection(ctx) {
     if (!w) { $('winner').textContent = 'Run the comparison first.'; return; }
     const loser = w.wf === 'robots' ? 'humans' : 'robots';
     $('winner').innerHTML = `By <b>${w.c.label}</b>, the winner is <b class="who ${w.wf}">${w.wf === 'robots' ? 'the robot fleet' : 'the human crew'}</b>: ${w.c.fmt(w.wf === 'robots' ? w.r : w.h)}, against ${w.c.fmt(w.wf === 'robots' ? w.h : w.r)} for ${LONG[loser]}.`;
-    const src = liveRun && liveRun.wf === w.wf ? liveRun : baked?.[w.wf];
+    const b = bakedNow();
+    const src = liveRun && liveRun.wf === w.wf && liveRun.weight === weight() ? liveRun : b?.[w.wf];
     $('evolve-wf').textContent = LONG[w.wf];
     if (!src || !space) { $('design-body').hidden = true; return; }
     $('design-body').hidden = false;
@@ -87,7 +94,7 @@ export async function setupDesignSection(ctx) {
     $('design-list').innerHTML = items.length
       ? items.map((s) => `<li>${s}</li>`).join('') + `<li class="muted">Costs ${money(dc.upfront)} up front, or ${money(dc.perDay)} a day paid off over ${P.designLife} years${d.bins.length ? ' plus emptying the bins' : ''}.</li>`
       : '<li>No change beat the park as it is.</li>';
-    $('design-src').textContent = src === liveRun ? `Your live run: ${src.lineage.length - 1} epochs.` : `Saved: evolved over ${baked.meta.epochs} epochs of ${baked.meta.kids} variations each, made ${baked.meta.made}.`;
+    $('design-src').textContent = src === liveRun ? `Your live run: ${src.lineage.length - 1} epochs.` : `Saved: evolved over ${b.meta.epochs} epochs of ${b.meta.kids} variations each, made ${b.meta.made}, with visitors ${weight() ? 'counted' : 'not counted'}.`;
     renderChart(src.lineage);
     renderCompare(w, src, dc);
   }
@@ -107,6 +114,7 @@ export async function setupDesignSection(ctx) {
       ['Park in good shape', (a) => pct(a.good), (a) => pct(a.good)],
       ['Lawn area / woods / lake in good shape', (a) => `${pct(a.goodParts.lawns)} / ${pct(a.goodParts.woods)} / ${pct(a.goodParts.lake)}`, (a) => `${pct(a.goodParts.lawns)} / ${pct(a.goodParts.woods)} / ${pct(a.goodParts.lake)}`],
       ['Park presentable (daily goal)', (a) => pct(a.park), (a) => pct(a.park)],
+      ['Places visitors saw, of those they came for', (a) => pct(a.visitors.places), (a) => pct(a.visitors.places)],
       ['Cost of a park-day in good shape', (a) => money(parkDayCost(a, 0)), (a) => money(parkDayCost(a, dc.perDay))],
     ];
     const head = `<thead><tr><th></th><th>${weeks ? 'As it is, 3 weeks' : ''}</th><th>${weeks ? 'Redesigned, 3 weeks' : ''}</th><th>As it is, test days</th><th>Redesigned, test days</th></tr></thead>`;
@@ -119,7 +127,7 @@ export async function setupDesignSection(ctx) {
     $('design-compare').innerHTML = head + `<tbody>${body}</tbody>`;
     const empty = !describeDesign(src.design, space).length;
     if (empty) {
-      $('design-verdict').innerHTML = `No variation tried beat the park as it is for ${LONG[w.wf]}. The changes that made the park look better also cost visitors something: meadows and rested lawns hold fewer people, so visitors saw fewer of the places they came for, and the yardstick counts that. Bins and sturdier fences cost more than the little damage they prevented. Try evolving live for more epochs, or change the prices of the changes.`;
+      $('design-verdict').innerHTML = `No variation tried beat the park as it is for ${LONG[w.wf]}. The changes that made the park look better also cost visitors something: meadows and rested lawns hold fewer people, so visitors saw fewer of the places they came for, and the yardstick counts that (switch visitors to "not counted" above to see the design without that). Bins and sturdier fences cost more than the little damage they prevented. Try evolving live for more epochs, or change the prices of the changes.`;
     } else if (after) {
       const b = parkDayCost(before, 0), a = parkDayCost(after, dc.perDay);
       $('design-verdict').innerHTML = `Over the three trial weeks, a park-day in good shape kept up by ${LONG[w.wf]} costs <b>${money(a)}</b> in the redesigned park against <b>${money(b)}</b> in the park as it is: ${a < b ? `${Math.round((1 - a / b) * 100)}% less` : `${Math.round((a / b - 1) * 100)}% more, so the changes that won on the test days did not hold up over the weeks`}.`;
@@ -157,6 +165,7 @@ export async function setupDesignSection(ctx) {
     render();
   });
   $('crit').addEventListener('change', render);
+  for (const r of document.querySelectorAll('input[name="vweight"]')) r.addEventListener('change', render);
 
   // ---------- evolving live ----------
   let workers = [], stop = false;
@@ -184,9 +193,10 @@ export async function setupDesignSection(ctx) {
       $('design-progress').textContent = `Running the park as it is with ${LONG[w.wf]} (a few minutes)…`;
       const plain = await runPark(designEnv(base, emptyDesign(), w.wf), PLAN.DAY * TEST_DAYS);
       const basePlaces = plain.visitors.places;
-      const score = (snap, d) => parkDayCost(costs(snap, A), designCost(d, space, P).perDay, basePlaces);
+      const wt = weight();
+      const score = (snap, d) => parkDayCost(costs(snap, A), designCost(d, space, P).perDay, basePlaces, wt);
       let cur = { design: emptyDesign(), snap: plain, score: score(plain, emptyDesign()) };
-      liveRun = { wf: w.wf, lineage: [{ epoch: 0, scores: [cur.score], best: cur.score, change: 'the park as it is' }], design: cur.design, test: { plain, best: plain }, weeks: null };
+      liveRun = { wf: w.wf, weight: wt, lineage: [{ epoch: 0, scores: [cur.score], best: cur.score, change: 'the park as it is' }], design: cur.design, test: { plain, best: plain }, weeks: null };
       render();
       for (let e = 1; e <= epochs && !stop; e++) {
         $('design-progress').textContent = `Epoch ${e} of ${epochs}: running ${kids} variations of the design for ${TEST_DAYS} park days…`;
@@ -204,7 +214,7 @@ export async function setupDesignSection(ctx) {
     delete $('design-evolve').dataset.busy; $('design-evolve').textContent = 'Evolve a new design live';
   });
   $('design-test').addEventListener('click', async () => {
-    const w = winner(); const src = liveRun && liveRun.wf === w?.wf ? liveRun : null;
+    const w = winner(); const src = liveRun && liveRun.wf === w?.wf && liveRun.weight === weight() ? liveRun : null;
     if (!src) return;
     const meta = ds0();
     const jobs = trialEnvs({ days: meta.days, visitors: meta.visitors, budget: meta.budget, crewMax: meta.crewMax }).filter((j) => j.env.workforce === src.wf);

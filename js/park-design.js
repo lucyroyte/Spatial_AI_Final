@@ -14,6 +14,7 @@ export const DESIGN_LIMITS = { BINS: 24, CLOSED: 3 };
 // slow mowers and for wear to build up, which one day hides.
 export const TEST_DAYS = 3;
 
+
 export const emptyDesign = () => ({ bins: [], fences: [], tough: [], meadow: [], closed: [] });
 
 // Prices of the changes. Every number is an assumption; `src` says which.
@@ -42,9 +43,10 @@ export function designCost(d, space, P) {
 // That share moves with every lawn, so small improvements count, where the
 // daily goal only counts once 80% of all the lawn area looks good. Resting lawns that visitors wanted to see counts against it:
 // the cost is also divided by how well visitors did against the plain park.
-export function parkDayCost(c, designPerDay = 0, basePlaces = null) {
+// `weight` is how much visitors count: 1 fully, 0 not at all.
+export function parkDayCost(c, designPerDay = 0, basePlaces = null, weight = 1) {
   const vf = basePlaces ? Math.min(1, (c.visitors.places || 0) / Math.max(0.01, basePlaces)) : 1;
-  return (c.perDay + designPerDay) / Math.max(0.05, c.good ?? c.park) / Math.max(0.2, vf);
+  return (c.perDay + designPerDay) / Math.max(0.05, c.good ?? c.park) / Math.max(0.2, vf) ** weight;
 }
 
 // One to two changes to a design. Returns the new design and what changed.

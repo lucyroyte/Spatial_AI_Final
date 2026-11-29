@@ -2,7 +2,10 @@
 // tests the best design over the three trial weeks of the robots vs. people
 // comparison. Writes data/park-design.json, which the page shows.
 //
-//   node tools/bake_park_design.mjs [epochs=10] [kids=3] [humans|robots]
+//   node tools/bake_park_design.mjs [epochs=10] [kids=3] [humans|robots|both] [visitor weight=1]
+//
+// With a visitor weight of 0 (visitors' experience doesn't count against a
+// design), it writes data/park-design-novisitors.json instead.
 //
 // Run tools/bake_robots_vs_people.mjs first: the comparison's saved results
 // are the "before" for each workforce.
@@ -54,7 +57,7 @@ if (!isMainThread) {
     const rand = mulberry32(wf === 'robots' ? 7 : 11);
     const plain = await run(D.designEnv(base, D.emptyDesign(), wf), PLAN.DAY * D.TEST_DAYS);
     const basePlaces = plain.visitors.places;
-    const score = (snap, d) => D.parkDayCost(costs(snap, A), D.designCost(d, space, P).perDay, basePlaces);
+    const score = (snap, d) => D.parkDayCost(costs(snap, A), D.designCost(d, space, P).perDay, basePlaces, weight);
     let cur = { design: D.emptyDesign(), snap: plain, score: score(plain, D.emptyDesign()), change: 'the park as it is' };
     const lineage = [{ epoch: 0, scores: [cur.score], best: cur.score, change: cur.change }];
     for (let e = 1; e <= epochs; e++) {
@@ -74,12 +77,14 @@ if (!isMainThread) {
   }
   const t0 = Date.now();
   // Pass a workforce as the third argument to redo only that one.
-  const only = process.argv[4];
-  const prev = only ? JSON.parse(fs.readFileSync(path.join(root, 'data/park-design.json'), 'utf8')) : null;
+  const only = process.argv[4] && process.argv[4] !== 'both' ? process.argv[4] : null;
+  const weight = Number(process.argv[5] ?? 1);
+  const outName = weight === 0 ? 'data/park-design-novisitors.json' : 'data/park-design.json';
+  const prev = only ? JSON.parse(fs.readFileSync(path.join(root, outName), 'utf8')) : null;
   const [humans, robots] = await Promise.all(['humans', 'robots'].map((wf) => (only && wf !== only ? prev[wf] : evolve(wf))));
   for (const w of pool) w.terminate();
-  const out = { meta: { epochs, kids, made: new Date().toISOString().slice(0, 10), days: saved.meta.days }, space: { spots: space.spots, stretches: space.stretches, stretch: space.stretch }, humans, robots };
-  const file = path.join(root, 'data/park-design.json');
+  const out = { meta: { epochs, kids, weight, made: new Date().toISOString().slice(0, 10), days: saved.meta.days }, space: { spots: space.spots, stretches: space.stretches, stretch: space.stretch }, humans, robots };
+  const file = path.join(root, outName);
   fs.writeFileSync(file, JSON.stringify(out));
   console.log(`wrote ${file} (${(fs.statSync(file).size / 1024).toFixed(0)} KB) in ${((Date.now() - t0) / 60000).toFixed(1)} min`);
 }
