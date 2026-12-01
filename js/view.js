@@ -217,14 +217,29 @@ export class View {
     window.addEventListener('resize', () => this.resize());
   }
 
+  // Screen space taken by the side panels; the park is framed in the rest.
+  setInsets(l, r) {
+    this.inset = { l, r };
+    this.applyInset();
+  }
+  applyInset() {
+    const w = window.innerWidth, h = window.innerHeight, { l = 0, r = 0 } = this.inset || {};
+    if (l || r) this.camera.setViewOffset(w, h, (r - l) / 2, 0, w, h);
+    else this.camera.clearViewOffset();
+    this.camera.updateProjectionMatrix();
+  }
+  freeAspect() {
+    const { l = 0, r = 0 } = this.inset || {};
+    return Math.max(0.3, (window.innerWidth - l - r) / window.innerHeight);
+  }
   fitCamera() {
     const a = window.innerWidth / window.innerHeight;
-    const f = Math.max(1, 1.2 / a);
+    const f = Math.max(1, 1.2 / this.freeAspect());
     this.camera.aspect = a;
     this.controls.target.set(0, 0, -40);
     this.camera.position.set(-345 * f, 2240 * f, 1800 * f);
     this.camera.lookAt(this.controls.target);
-    this.camera.updateProjectionMatrix();
+    this.applyInset();
   }
   setScenePreset(preset) {
     this.fly = this.follow = this.flyHome = null;
@@ -232,7 +247,7 @@ export class View {
     this.fitCamera();
     if (preset === 'relief') {
       // Low from the south-west, looking up the slope to Vista Rock.
-      const f = Math.max(1, 1.6 / this.camera.aspect);
+      const f = Math.max(1, 1.6 / this.freeAspect());
       this.controls.target.set(120, 35, -260);
       this.camera.position.set(120 - 1150 * f, 560 * f, -260 + 1500 * f);
       this.camera.lookAt(this.controls.target);
@@ -256,7 +271,7 @@ export class View {
 
   resize() {
     this.camera.aspect = window.innerWidth / window.innerHeight;
-    this.camera.updateProjectionMatrix();
+    this.applyInset();
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.labels.setSize(window.innerWidth, window.innerHeight);
   }

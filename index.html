@@ -36,35 +36,8 @@
         </select>
       </label>
       <button data-action="trees" id="btn-trees" class="on" title="Show or hide trees">Trees</button>
-      <details class="more">
-        <summary title="Add visitors, robots, litter; break fences; mow or close lawns">Add &amp; edit</summary>
-        <div class="menu">
-        <div class="group" aria-label="People">
-          <span class="group-label">People</span>
-          <button data-action="addVisitors" title="25 more visitors come in at the park entrances. Each one only knows where it came in.">Add 25 visitors</button>
-          <button data-action="addPerson" title="Place a new walking person on a random path">Add person</button>
-          <button data-action="removePerson" data-needs="person" title="Remove the selected person and their dog">Remove person</button>
-          <button data-action="addDog" data-needs="person" title="Give the selected person a dog">Add dog</button>
-          <button data-action="changeActivity" data-needs="person" title="Cycle walking, standing, sitting">Change activity</button>
-          <button data-action="goBoating" data-needs="person" title="Send the selected person to the boat landing">Go boating</button>
-          <button data-action="dropLitter" data-needs="person" title="Drop litter near the selected person">Drop litter</button>
-        </div>
-        <div class="group" aria-label="Park">
-          <span class="group-label">Park</span>
-          <button data-action="breakFence" data-needs="fence" title="Break the selected fence segment">Break fence</button>
-          <button data-action="mowLawn" data-needs="lawn" title="Send the nearest idle mower to the selected lawn">Mow lawn</button>
-          <button data-action="reseedLawn" data-needs="lawn" title="Send the nearest idle mower to reseed the selected lawn">Reseed lawn</button>
-          <button data-action="toggleLawn" data-needs="lawn" title="Open or close the selected lawn">Open/close lawn</button>
-        </div>
-        <div class="group" aria-label="Add robots">
-          <span class="group-label">Robots</span>
-          <button data-action="addMower" title="Add an idle mower robot on a random path"><i class="sw mower"></i>Add mower</button>
-          <button data-action="addSteward" title="Add an idle steward robot on a random path"><i class="sw steward"></i>Add steward</button>
-          <button data-action="addSkimmer" title="Add an idle skimmer robot on the lake"><i class="sw skimmer"></i>Add skimmer</button>
-        </div>
-          <p class="muted">Select a person, lawn or fence first for the greyed-out actions; they also show in its panel.</p>
-        </div>
-      </details>
+      <button id="btn-left-rail" class="rail-toggle" aria-controls="left-rail" title="Show the add and design panels">Add</button>
+      <button id="btn-right-rail" class="rail-toggle" aria-controls="right-rail" title="Show the info panels">Info</button>
       <button data-action="about" id="btn-about" class="icon" title="What this is and how to read it">?</button>
     </div>
   </header>
@@ -75,71 +48,114 @@
       <button data-action="advance" title="Advance one minute">Step</button>
       <button data-action="fast" id="btn-fast" title="Run 10 minutes per tick">Fast ×10</button>
       <span id="tb-clock" class="tb-clock">Day 1 · 06:00</span>
-      <button data-action="rain" id="btn-rain" title="Cycle rain: none, light, heavy">Rain: none</button>
       <button data-action="reset" title="Return to the example scene">Reset</button>
     </div>
     <span class="sep" aria-hidden="true"></span>
     <div class="group" aria-label="Robots">
       <span class="group-label">Robots</span>
       <button data-action="monitor" id="btn-monitor" title="Open the robot center's monitor (M)">Monitor</button>
-      <button data-action="compare" title="Run the park with two or three robot budgets and compare cost and results">Compare budgets</button>
-      <a class="tb-link" href="economics.html" title="The same park kept up by a human crew and by robots, side by side: cost, energy, carbon and time">Robots vs. people</a>
       <button data-action="auto" id="btn-auto" class="on" title="Let the robot controller deploy, buy and park robots">Auto: on</button>
       <label class="budget" title="Robot budget: the total price of the fleet can't go over it">$<input id="budget" type="number" min="0" max="999" step="10" value="150">k</label>
     </div>
   </div>
 
-  <section id="status" aria-live="polite">
-    <div><span class="k">Rain</span><span id="st-rain" class="v">none</span></div>
-    <div><span class="k">Lake level</span><span id="st-lake" class="v">−2.0″</span></div>
-    <div class="meter"><i id="st-lake-bar"></i><b class="rim"></b></div>
-    <div class="sub"><span id="st-step">Day 1 · 06:00</span> · <span id="st-duck">Duckweed 20%</span> · <span id="st-weed">Weeds 40%</span></div>
-    <div id="overlay-key" class="sub"></div>
-    <details class="park-report">
-      <summary>Park report</summary>
-      <div class="goal-head"><b>Daily goal</b><span class="muted">each area presentable 60% of the day</span></div>
-      <div id="goal"></div>
-      <div class="goal-head"><b>Robot controller</b><span id="fleet" class="muted"></span></div>
-      <div id="controller" class="sub"></div>
-      <div id="history" class="sub"></div>
-      <div class="goal-head"><b>Visitors</b><span class="muted">each knows only what they've seen</span></div>
-      <div id="visitors" class="sub"></div>
-    </details>
-  </section>
 
-  <aside id="inspector" aria-live="polite">
-    <div class="panel-head">
-      <span id="insp-kind">Nothing selected</span>
-      <button id="insp-close" aria-label="Clear selection" hidden>×</button>
-    </div>
-    <div id="insp-actions" class="insp-actions" hidden></div>
-    <div id="insp-body"><p class="muted">Click a person, dog, boat, robot, lawn, fence segment, litter item or the robot center to see its attributes.</p></div>
-    <details id="log-wrap">
-      <summary>Event log</summary>
-      <ol id="log"></ol>
+
+
+  <aside id="left-rail" class="rail left" aria-label="Add to the park and design it">
+    <details class="card" open>
+      <summary>Add people</summary>
+      <div class="btns">
+          <button data-action="addVisitors" title="25 more visitors come in at the park entrances. Each one only knows where it came in.">Add 25 visitors</button>
+          <button data-action="addPerson" title="Place a new walking person on a random path">Add person</button>
+          <button data-action="removePerson" data-needs="person" title="Remove the selected person and their dog">Remove person</button>
+          <button data-action="addDog" data-needs="person" title="Give the selected person a dog">Add dog</button>
+          <button data-action="changeActivity" data-needs="person" title="Cycle walking, standing, sitting">Change activity</button>
+          <button data-action="goBoating" data-needs="person" title="Send the selected person to the boat landing">Go boating</button>
+          <button data-action="dropLitter" data-needs="person" title="Drop litter near the selected person">Drop litter</button>
+        
+      </div>
     </details>
+    <details class="card" open>
+      <summary>Change the park</summary>
+      <div class="btns">
+          <button data-action="breakFence" data-needs="fence" title="Break the selected fence segment">Break fence</button>
+          <button data-action="mowLawn" data-needs="lawn" title="Send the nearest idle mower to the selected lawn">Mow lawn</button>
+          <button data-action="reseedLawn" data-needs="lawn" title="Send the nearest idle mower to reseed the selected lawn">Reseed lawn</button>
+          <button data-action="toggleLawn" data-needs="lawn" title="Open or close the selected lawn">Open/close lawn</button>
+        
+        <button data-action="rain" id="btn-rain" title="Cycle rain: none, light, heavy">Rain: none</button>
+      </div>
+    </details>
+    <details class="card" open>
+      <summary>Add robots</summary>
+      <div class="btns">
+          <button data-action="addMower" title="Add an idle mower robot on a random path"><i class="sw mower"></i>Add mower</button>
+          <button data-action="addSteward" title="Add an idle steward robot on a random path"><i class="sw steward"></i>Add steward</button>
+          <button data-action="addSkimmer" title="Add an idle skimmer robot on the lake"><i class="sw skimmer"></i>Add skimmer</button>
+        
+      </div>
+    </details>
+    <details class="card" open>
+      <summary>Design and compare</summary>
+      <div class="btns col">
+        <button data-action="evolve" title="Compare two layouts side by side, or evolve them automatically">Evolve layouts</button>
+        <button data-action="compare" title="Run the park with two or three robot budgets and compare cost and results">Compare budgets</button>
+        <a class="tb-link" href="economics.html" title="The same park kept up by a human crew and by robots, side by side">Robots vs. people →</a>
+      </div>
+    </details>
+    <p class="muted rail-note">Grey buttons act on what you selected: pick a person, lawn or fence first.</p>
   </aside>
 
-  <p id="hint" class="hint"><b>Click</b> to select · <b>Double-click</b> a person, dog, boat or robot to zoom in and follow · <b>Esc</b> to zoom back out</p>
-  <aside id="legend">
-    <details>
-      <summary>Legend</summary>
-      <ul>
-        <li><b>Visitors</b></li>
-        <li><i class="dot walking"></i>Walking <i class="dot standing"></i>Standing</li>
-        <li><i class="dot sitting"></i>Sitting <i class="dot boating"></i>Boating</li>
-        <li><b>Robots</b></li>
-        <li><i class="sw mower"></i>Mower <i class="sw steward"></i>Steward <i class="sw skimmer"></i>Skimmer</li>
-        <li><i class="ramp grass"></i>Grass 2″ → 20″</li>
-        <li><i class="ramp weeds"></i>Understory: leaves → weeds</li>
-        <li><i class="sw water"></i>Standing water (deeper = darker)</li>
-        <li><i class="sw broken"></i>Broken fence &nbsp;<i class="dot litter"></i>Litter</li>
-        <li><i class="dot poop"></i>Dog poop &nbsp;<i class="dot hole"></i>Hole dug by a dog</li>
-        <li><i class="sw battery"></i>Robot battery &nbsp;<i class="sw pad"></i>Robot center</li>
-        <li class="muted">Lines show each robot's target.</li>
-        <li class="muted">Select a person or robot to see its cone of vision; press K for what it knows.</li>
-      </ul>
+  <aside id="right-rail" class="rail right" aria-label="Selection, park status and legend">
+    <section id="inspector" class="card" aria-live="polite">
+      <div class="panel-head">
+        <span id="insp-kind">Nothing selected</span>
+        <button id="insp-close" aria-label="Clear selection" hidden>×</button>
+      </div>
+      <div id="insp-actions" class="insp-actions" hidden></div>
+      <div id="insp-body"><p class="muted"><b>Click</b> a person, dog, boat, robot, lawn, fence, litter or the robot center to see it here. <b>Double-click</b> someone who moves to zoom in and follow; <b>Esc</b> zooms back out.</p></div>
+    </section>
+    <section id="status" class="card" aria-live="polite">
+      <div class="card-title">Park status</div>
+      <div><span class="k">Rain</span><span id="st-rain" class="v">none</span></div>
+      <div><span class="k">Lake level</span><span id="st-lake" class="v">−2.0″</span></div>
+      <div class="meter"><i id="st-lake-bar"></i><b class="rim"></b></div>
+      <div class="sub"><span id="st-step">Day 1 · 06:00</span> · <span id="st-duck">Duckweed 20%</span> · <span id="st-weed">Weeds 40%</span></div>
+      <div id="overlay-key" class="sub"></div>
+      <details class="park-report">
+        <summary>Park report</summary>
+        <div class="goal-head"><b>Daily goal</b><span class="muted">each area presentable 60% of the day</span></div>
+        <div id="goal"></div>
+        <div class="goal-head"><b>Robot controller</b><span id="fleet" class="muted"></span></div>
+        <div id="controller" class="sub"></div>
+        <div id="history" class="sub"></div>
+        <div class="goal-head"><b>Visitors</b><span class="muted">each knows only what they've seen</span></div>
+        <div id="visitors" class="sub"></div>
+      </details>
+    </section>
+    <details id="legend" class="card" open>
+        <summary>Legend</summary>
+        <ul>
+          <li><b>Visitors</b></li>
+          <li><i class="dot walking"></i>Walking <i class="dot standing"></i>Standing</li>
+          <li><i class="dot sitting"></i>Sitting <i class="dot boating"></i>Boating</li>
+          <li><b>Robots</b></li>
+          <li><i class="sw mower"></i>Mower <i class="sw steward"></i>Steward <i class="sw skimmer"></i>Skimmer</li>
+          <li><i class="ramp grass"></i>Grass 2″ → 20″</li>
+          <li><i class="ramp weeds"></i>Understory: leaves → weeds</li>
+          <li><i class="sw water"></i>Standing water (deeper = darker)</li>
+          <li><i class="sw broken"></i>Broken fence &nbsp;<i class="dot litter"></i>Litter</li>
+          <li><i class="dot poop"></i>Dog poop &nbsp;<i class="dot hole"></i>Hole dug by a dog</li>
+          <li><i class="sw battery"></i>Robot battery &nbsp;<i class="sw pad"></i>Robot center</li>
+          <li class="muted">Lines show each robot's target.</li>
+          <li class="muted">Select a person or robot to see its cone of vision; press K for what it knows.</li>
+        </ul>
     </details>
+      <details id="log-wrap" class="card">
+        <summary>Event log</summary>
+        <ol id="log"></ol>
+      </details>
   </aside>
 
   <section id="monitor" hidden aria-label="Robot center monitor">
@@ -176,14 +192,14 @@
       <div class="about-step" id="about-step-2" hidden>
         <p class="step-label">Step 2 of 2 · How to use it</p>
         <div class="about-grid">
-          <section><h3>1 · Run time</h3><p><b>▶ Play</b>, <b>Step</b> (one minute) or <b>Fast ×10</b> in the bar at the bottom. <b>Rain</b> floods low lawns. A park day runs 6:00–22:00. <b>Reset</b> brings back the example.</p></section>
+          <section><h3>1 · Run time</h3><p><b>▶ Play</b>, <b>Step</b> (one minute) or <b>Fast ×10</b> in the bar at the bottom. A park day runs 6:00–22:00. <b>Reset</b> brings back the example.</p></section>
           <section><h3>2 · Look around</h3><p>Drag to turn, right-drag to move, scroll to zoom. <b>View</b> switches between overview, lakeside, <b>relief (3D)</b> and <b>night trails</b>. <b>Trees</b> hides the trees.</p></section>
-          <section><h3>3 · Follow someone</h3><p><b>Click</b> a visitor, dog or robot to see its goals, plan and cone of vision. <b>Double-click</b> (or <b>Z</b>) flies down and follows it. <b>Esc</b> flies back.</p></section>
+          <section><h3>3 · Follow someone</h3><p><b>Click</b> a visitor, dog or robot: the right panel shows its goals, plan and cone of vision, above the park status, legend and event log. <b>Double-click</b> (or <b>Z</b>) flies down and follows it. <b>Esc</b> flies back.</p></section>
           <section><h3>4 · See what they know</h3><p><b>Perceive</b> shows the map visitors and robots have built from what they saw, and their landmarks. With someone selected, <b>K</b> shows only theirs.</p></section>
           <section><h3>5 · Watch the robots</h3><p><b>Monitor</b> (or <b>M</b>) opens the robot center: every robot, its job and battery. <b>Auto</b> lets the controller buy and send robots within the <b>$ budget</b>.</p></section>
-          <section><h3>6 · Change the park</h3><p><b>Add &amp; edit</b> adds visitors, dogs, litter and robots, breaks a fence, mows or closes a lawn. Select a person or lawn first for the actions about it.</p></section>
-          <section class="wide"><h3>7 · Design environments</h3><p><b>Evolve</b> is the designer. <b>Choose side by side</b> runs two variations of the park and you keep one, then two more grow from it. <b>Evolve automatically</b> does that for as many epochs as you like and keeps the best score. <b>Compare budgets</b> runs the same park with, say, $150k and $300k of robots. <b>Open in park</b> loads any result here so you can watch it.</p></section>
-          <section class="wide"><h3>8 · Robots vs. people</h3><p><b>Robots vs. people</b> in the bottom bar opens a second page. It runs the same park for three weeks with a human crew and with the robot fleet side by side, and compares cost, energy, carbon and how presentable the park stays.</p></section>
+          <section><h3>6 · Change the park</h3><p>The <b>left panel</b> adds visitors, dogs, litter and robots, breaks a fence, mows or closes a lawn, and turns on <b>rain</b> (it floods low lawns). Grey buttons need a person, lawn or fence selected.</p></section>
+          <section class="wide"><h3>7 · Design environments</h3><p><b>Evolve</b> (top bar, or <b>Evolve layouts</b> on the left) is the designer. <b>Choose side by side</b> runs two variations of the park and you keep one, then two more grow from it. <b>Evolve automatically</b> does that for as many epochs as you like and keeps the best score. <b>Compare budgets</b> runs the same park with, say, $150k and $300k of robots. <b>Open in park</b> loads any result here so you can watch it.</p></section>
+          <section class="wide"><h3>8 · Robots vs. people</h3><p><b>Robots vs. people</b> at the bottom of the left panel opens a second page. It runs the same park for three weeks with a human crew and with the robot fleet side by side, and compares cost, energy, carbon and how presentable the park stays.</p></section>
         </div>
       </div>
       <div class="about-foot">

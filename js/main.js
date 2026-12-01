@@ -190,7 +190,7 @@ function renderInspector() {
   $('inspector').classList.toggle('empty', !e);
   if (!e) {
     $('insp-kind').textContent = 'Nothing selected';
-    $('insp-body').innerHTML = '<p class="muted">Click a person, dog, boat, robot, lawn, fence segment or litter item to see its attributes.</p>';
+    $('insp-body').innerHTML = '<p class="muted"><b>Click</b> a person, dog, boat, robot, lawn, fence or litter to see it here. <b>Double-click</b> someone who moves to zoom in and follow; <b>Esc</b> zooms back out.</p>';
     return;
   }
   const d = describe(e);
@@ -330,6 +330,7 @@ function run(action) {
     case 'auto': res = model.toggleAuto(); break;
     case 'monitor': setMonitor($('monitor').hidden); break;
     case 'compare': designer.open(true, 'budget'); break;
+    case 'evolve': designer.open(true, 'manual'); break;
     case 'about': setAbout($('about').hidden); break;
     case 'trees': view.setTreesVisible(!view.trees.visible); $('btn-trees').classList.toggle('on', view.trees.visible); break;
     case 'reset': model.reset(); $('budget').value = model.budget / 1000; select(null); toast('Example scene restored.', true); break;
@@ -342,7 +343,7 @@ function run(action) {
   renderInspector();
 }
 
-document.querySelectorAll('#toolbar [data-action], #timebar [data-action]').forEach((b) => b.addEventListener('click', () => run(b.dataset.action)));
+document.querySelectorAll('#toolbar [data-action], #timebar [data-action], #left-rail [data-action]').forEach((b) => b.addEventListener('click', () => run(b.dataset.action)));
 $('insp-close').addEventListener('click', () => select(null));
 $('insp-body').addEventListener('click', (ev) => {
   if (ev.target.closest('[data-know]')) setOverlay(view.knowledge.mode === 'agent' ? 'off' : 'agent');
@@ -489,3 +490,25 @@ window.__model = model;
 window.__view = view;
 window.__select = select;
 window.__overlay = setOverlay;
+
+// ---------- side panels ----------
+// On wide screens both rails stay open and the park is centred between
+// them; on narrow ones "Add" and "Info" in the top bar open one at a time.
+const narrow = () => window.matchMedia('(max-width: 1000px)').matches;
+function railInsets() {
+  if (narrow()) { view.setInsets(0, 0); return; }
+  const l = $('left-rail').getBoundingClientRect(), r = $('right-rail').getBoundingClientRect();
+  view.setInsets(l.width ? l.right + 8 : 0, r.width ? window.innerWidth - r.left + 8 : 0);
+}
+function toggleRail(side) {
+  const other = side === 'left' ? 'right' : 'left';
+  document.body.classList.remove(`show-${other}`);
+  document.body.classList.toggle(`show-${side}`);
+  $('btn-left-rail').classList.toggle('on', document.body.classList.contains('show-left'));
+  $('btn-right-rail').classList.toggle('on', document.body.classList.contains('show-right'));
+}
+$('btn-left-rail').addEventListener('click', () => toggleRail('left'));
+$('btn-right-rail').addEventListener('click', () => toggleRail('right'));
+window.addEventListener('resize', railInsets);
+railInsets();
+view.fitCamera();
