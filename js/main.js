@@ -401,8 +401,10 @@ $('overlay').addEventListener('change', (ev) => setOverlay(ev.target.value));
 // ---------- robot center monitor ----------
 let monitorT = null;
 function setMonitor(open) {
+  if (!open && centerTrip) { centerTrip = false; view.flyBack(); }
   $('monitor').hidden = !open;
   view.showTrails = open;
+  if (view.centerCta) view.centerCta.visible = !open;
   $('btn-monitor').classList.toggle('on', open);
   if (open) renderMonitor();
 }
@@ -452,7 +454,7 @@ canvas.addEventListener('pointerup', (ev) => {
   if (!down || Math.hypot(ev.clientX - down.x, ev.clientY - down.y) > 5) return;
   const ref = view.pick(ev.clientX, ev.clientY);
   select(ref);
-  if (ref && ref.monitor) setMonitor(true);
+  if (ref && ref.monitor) openCenter();
 });
 canvas.addEventListener('dblclick', (ev) => {
   const ref = view.pick(ev.clientX, ev.clientY);
@@ -520,4 +522,10 @@ window.addEventListener('resize', railInsets);
 railInsets();
 view.fitCamera();
 
-window.addEventListener('open-monitor', () => setMonitor(true));
+// Clicking the robot center flies there first, then opens its monitor;
+// closing the monitor flies back out.
+function openCenter() {
+  view.flyToCenter(() => { setMonitor(true); centerTrip = true; });
+}
+let centerTrip = false;
+window.addEventListener('open-monitor', openCenter);

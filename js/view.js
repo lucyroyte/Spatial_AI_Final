@@ -297,6 +297,18 @@ export class View {
     this.follow = { id, last: o.position.clone() };
     return true;
   }
+  // Fly to the robot center so its wall screen is in view, then call done.
+  flyToCenter(done) {
+    this.follow = this.pendingFly = null;
+    const cam = this.camera.position, tgt = this.controls.target;
+    if (!this.flyHome) this.flyHome = { pos: cam.clone(), tgt: tgt.clone() };
+    const b = this.buildingPos, to = w(b.x, b.y, 6);
+    // Stand on the pad side, which the screen faces.
+    const c = this.model.layout.center.position;
+    const dir = w(c.x, c.y, 0).sub(w(b.x, b.y, 0)).setY(0).normalize().multiplyScalar(62);
+    const pos = to.clone().add(dir); pos.y = to.y + 30;
+    this.fly = { from: { pos: cam.clone(), tgt: tgt.clone() }, to: { pos, tgt: to }, t0: performance.now(), dur: 1200, done };
+  }
   flyBack() {
     this.follow = this.pendingFly = null;
     if (!this.flyHome) return;
@@ -322,7 +334,7 @@ export class View {
     const e = t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
     cam.lerpVectors(f.from.pos, f.to.pos, e);
     tgt.lerpVectors(f.from.tgt, f.to.tgt, e);
-    if (t >= 1) this.fly = null;
+    if (t >= 1) { const done = f.done; this.fly = null; if (done) done(); }
   }
 
   focus(x, y, dist = 420) {
@@ -506,6 +518,7 @@ export class View {
     cta.element.innerHTML = '<span class="pulse"></span><b>Robot Center</b><span>Click to open the monitor</span>';
     cta.element.title = 'Open the Cherry Hill Robot Center monitor (M)';
     cta.center.set(0.5, 1.15); // the arrow points down at the building
+    this.centerCta = cta;
     cta.element.addEventListener('pointerdown', (ev) => ev.stopPropagation());
     cta.element.addEventListener('click', (ev) => { ev.stopPropagation(); window.dispatchEvent(new CustomEvent('open-monitor')); });
     this.label('Skimmer dock', w(c.dock.x, c.dock.y - 16, 3), 'map-label small');
