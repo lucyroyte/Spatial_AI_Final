@@ -1,3 +1,5 @@
+@font-face { font-family: "DM Sans"; src: url("fonts/DMSans.ttf") format("truetype"); font-weight: 100 1000; font-style: normal; font-display: swap; }
+@font-face { font-family: "DM Serif Display"; src: url("fonts/DMSerifDisplay-Regular.ttf") format("truetype"); font-weight: 400; font-display: swap; }
 :root {
   --panel: rgba(255, 255, 255, 0.93);
   --border: rgba(15, 23, 42, 0.12);
@@ -10,7 +12,7 @@
   --bg: #dfe8ec;
   --walking: #f97316; --standing: #a855f7; --sitting: #0ea5e9; --boating: #facc15;
   --mower: #ea580c; --steward: #0f766e; --skimmer: #eab308;
-  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: "DM Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-size: 13px;
   color: var(--text);
 }
@@ -188,7 +190,7 @@ label.overlay select { font: inherit; color: var(--text); background: var(--btn)
 #overlay-key:empty { display: none; }
 #overlay-key i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin: 0 3px 0 6px; vertical-align: -1px; }
 .know-btn { display: block; margin-top: 10px; width: 100%; }
-.lm-label { font: 600 10px/1.2 system-ui, sans-serif; color: #111827; background: rgba(255,255,255,0.88); border-left: 3px solid #fff; padding: 1px 5px; border-radius: 3px; white-space: nowrap; transform: translateY(-50%); }
+.lm-label { font: 600 10px/1.2 "DM Sans", system-ui, sans-serif; color: #111827; background: rgba(255,255,255,0.88); border-left: 3px solid #fff; padding: 1px 5px; border-radius: 3px; white-space: nowrap; transform: translateY(-50%); }
 
 /* Toolbar: primary button and the "More actions" menu */
 button.primary, button.primary:hover:not(:disabled) { background: var(--accent); color: #fff; border-color: transparent; font-weight: 600; }
@@ -268,7 +270,7 @@ details.more .menu p { margin: 0; font-size: 11px; }
 
 #toolbar { top: 16px; left: 16px; right: 16px; gap: 8px 16px; padding: 10px 14px; border-radius: 14px; }
 .brand { margin-right: auto; }
-.brand strong { font: 600 25px/1.05 Georgia, serif; letter-spacing: -0.025em; }
+.brand strong { font: 400 28px/1.05 "DM Serif Display", Georgia, serif; letter-spacing: -0.005em; }
 .brand span { margin-top: 3px; }
 .stages { display: flex; gap: 4px; }
 .stages button { padding: 7px 12px; font-weight: 650; }
@@ -278,7 +280,7 @@ details.more .menu p { margin: 0; font-size: 11px; }
 #legend { right: 16px; bottom: 16px; }
 .park-report { border-top: 1px solid var(--border); margin-top: 8px; padding-top: 6px; }
 .park-report summary { cursor: pointer; font-weight: 650; }
-.map-label { font-family: Georgia, serif; color: #23382b; background: rgba(252, 250, 242, 0.93); }
+.map-label { font-family: "DM Sans", system-ui, sans-serif; font-weight: 600; color: #23382b; background: rgba(252, 250, 242, 0.93); }
 
 @media (max-width: 760px) {
   #toolbar { top: 8px; left: 8px; right: 8px; max-height: none; overflow: visible; gap: 7px 9px; padding: 8px; }
@@ -428,7 +430,7 @@ body:has(.sheet:not([hidden]))::before { content: ''; position: fixed; inset: 0;
 /* Robot center callout: clickable, so the monitor is easy to find. */
 .map-cta { pointer-events: auto; cursor: pointer; display: flex; flex-direction: column; align-items: flex-start; gap: 1px;
   padding: 6px 11px 6px 24px; position: relative; border-radius: 10px; background: #1f3d2e; color: #fff;
-  box-shadow: 0 4px 14px rgba(0,0,0,.28); border: 2px solid #f78336; font: 12px/1.25 system-ui, sans-serif; white-space: nowrap; transform-origin: bottom center; }
+  box-shadow: 0 4px 14px rgba(0,0,0,.28); border: 2px solid #f78336; font: 12px/1.25 "DM Sans", system-ui, sans-serif; white-space: nowrap; transform-origin: bottom center; }
 .map-cta b { font-size: 12.5px; }
 .map-cta span:not(.pulse) { font-size: 10.5px; color: #ffd2b0; }
 .map-cta::after { content: ''; position: absolute; left: 50%; bottom: -8px; margin-left: -6px; border: 6px solid transparent; border-top-color: #f78336; border-bottom: 0; }
@@ -521,7 +523,7 @@ body:has(#cams:not([hidden])) .rail, body:has(#cams:not([hidden])) #toasts { vis
 .cam { position: relative; display: flex; flex-direction: column; border-radius: 12px; overflow: hidden; border: 2px solid #22352a; cursor: pointer; background: transparent; }
 .cam:hover { border-color: #f78336; }
 .cam .view { flex: 1; min-height: 0; }
-.cam .tag { position: absolute; left: 8px; top: 8px; background: rgba(255,255,255,.92); border-radius: 999px; padding: 2px 9px 2px 20px; font: 600 11px system-ui, sans-serif; letter-spacing: .03em; }
+.cam .tag { position: absolute; left: 8px; top: 8px; background: rgba(255,255,255,.92); border-radius: 999px; padding: 2px 9px 2px 20px; font: 600 11px "DM Sans", system-ui, sans-serif; letter-spacing: .03em; }
 .cam .tag::before { content: ''; position: absolute; left: 8px; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%; background: #e11d48; animation: cta-pulse 1.6s infinite; }
 .cam footer { background: #fff; padding: 6px 10px; display: flex; align-items: center; gap: 8px; font-size: 12px; border-top: 1px solid var(--border); }
 .cam footer b { white-space: nowrap; }
@@ -570,3 +572,10 @@ body:has(#cams:not([hidden])) .rail, body:has(#cams:not([hidden])) #toasts { vis
   .rail, .rail.left, .rail.right { display: flex; top: 92px; bottom: auto; max-height: calc(100vh - 180px); width: min(300px, calc(100vw - 110px)); }
   .iconbar { top: 92px; width: 54px; }
 }
+
+/* DM Serif Display for titles and the big numbers; DM Sans for the rest. */
+.panel-head > span:first-child, .card > summary, .card-title, #insp-kind, .sheet h3, .cams-head b, .cams-side h3,
+.live-grid b, .map-cta b { font-family: "DM Serif Display", Georgia, serif; font-weight: 400; letter-spacing: 0; }
+.card > summary, .card-title { font-size: 16px; }
+.live-grid b { font-size: 22px; }
+.stages button, .iconbar span { font-family: "DM Sans", system-ui, sans-serif; }
