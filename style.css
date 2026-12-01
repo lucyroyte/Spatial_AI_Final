@@ -508,3 +508,31 @@ body:has(#perceive-card:not([hidden])) #overlay-key { display: none; }
 /* Keep the top bar bright and usable above the dimmed park while the
    Robots vs. People sheet is open, so the modes can be switched. */
 body:has(#rvp:not([hidden])) #toolbar { z-index: 9; }
+
+/* Area cameras: a grid of live views; the cells are holes the 3D view is
+   drawn into, so the sheet itself has no backdrop behind them. */
+.cams { position: fixed; left: 16px; right: 16px; top: 92px; bottom: 80px; z-index: 8; display: flex; flex-direction: column; gap: 8px; }
+.cams[hidden] { display: none; }
+body:has(#cams:not([hidden])) .rail, body:has(#cams:not([hidden])) #toasts { visibility: hidden; }
+.cams-head { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: #fff; border: 1px solid var(--border); border-radius: 12px; font-size: 14px; }
+.cams-head .muted { font-size: 12.5px; }
+.cams-body { flex: 1; display: grid; grid-template-columns: 1fr 260px; gap: 10px; min-height: 0; }
+.cams-grid { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); gap: 10px; min-height: 0; }
+.cam { position: relative; display: flex; flex-direction: column; border-radius: 12px; overflow: hidden; border: 2px solid #22352a; cursor: pointer; background: transparent; }
+.cam:hover { border-color: #f78336; }
+.cam .view { flex: 1; min-height: 0; }
+.cam .tag { position: absolute; left: 8px; top: 8px; background: rgba(255,255,255,.92); border-radius: 999px; padding: 2px 9px 2px 20px; font: 600 11px system-ui, sans-serif; letter-spacing: .03em; }
+.cam .tag::before { content: ''; position: absolute; left: 8px; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%; background: #e11d48; animation: cta-pulse 1.6s infinite; }
+.cam footer { background: #fff; padding: 6px 10px; display: flex; align-items: center; gap: 8px; font-size: 12px; border-top: 1px solid var(--border); }
+.cam footer b { white-space: nowrap; }
+.cam footer span { flex: 1; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pill { font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 999px; white-space: nowrap; }
+.pill.ok { background: #dcfce7; color: #166534; } .pill.warn { background: #ffedd5; color: #9a3412; } .pill.bad { background: #fee2e2; color: #991b1b; }
+.cams-side { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; overflow: auto; font-size: 12.5px; }
+.cams-side h3 { margin: 4px 0 6px; font-size: 13px; }
+.cams-side h3 + div, .cams-side ol { margin: 0 0 12px; }
+#cams-stats div { display: flex; justify-content: space-between; padding: 3px 0; border-bottom: 1px solid var(--border); }
+#cams-stats b { font-variant-numeric: tabular-nums; }
+#cams-todo { padding-left: 18px; } #cams-todo li { padding: 2px 0; }
+#cams-todo li.done { color: var(--muted); list-style: none; margin-left: -18px; }
+#btn-cams.on { background: #f4f1e6 !important; color: #1f3d2e !important; }

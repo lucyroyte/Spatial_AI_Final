@@ -1303,7 +1303,7 @@ export class View {
     }
     for (const [id, o] of this.meshes) if (!alive.has(id)) { this.scene.remove(o); this.meshes.delete(id); }
 
-    this.updateHalos(camDist);
+    this.updateHalos(this.areaCams ? 120 : camDist);
     this.labelClock = (this.labelClock || 0) + dt;
     if (this.labelClock > 0.15) { this.labelClock = 0; this.declutterLabels(); }
     this.updateLines(lakeY, selection);
@@ -1464,7 +1464,42 @@ export class View {
     return { x: rect.left + ((v.x + 1) / 2) * rect.width, y: rect.top + ((1 - v.y) / 2) * rect.height };
   }
 
+  // Area cameras: one fixed camera per area, drawn into the matching cell of
+  // the camera grid (cells are see-through holes over the canvas).
+  setAreaCams(cells) {
+    this.areaCams = cells ? cells.map((c) => {
+      const cam = new THREE.PerspectiveCamera(40, 1.6, 2, 6000);
+      const t = w(c.x, c.y, 3);
+      const d = c.dist || 150;
+      cam.position.copy(t).add(new THREE.Vector3(-0.42, 0.62, 0.66).normalize().multiplyScalar(d));
+      cam.position.y = Math.max(cam.position.y, ground(cam.position.x, -cam.position.z) + 25);
+      cam.lookAt(t);
+      return { cam, el: c.el };
+    }) : null;
+    this.labels.domElement.style.visibility = cells ? 'hidden' : '';
+  }
+  renderAreaCams() {
+    const r = this.renderer, H = window.innerHeight;
+    r.setScissorTest(false);
+    r.setClearColor(0xf3f1ea, 1);
+    r.clear();
+    r.setScissorTest(true);
+    for (const { cam, el } of this.areaCams) {
+      const b = el.getBoundingClientRect();
+      if (b.width < 4 || b.height < 4) continue;
+      cam.aspect = b.width / b.height;
+      cam.updateProjectionMatrix();
+      r.setViewport(b.left, H - b.bottom, b.width, b.height);
+      r.setScissor(b.left, H - b.bottom, b.width, b.height);
+      r.render(this.scene, cam);
+    }
+    r.setScissorTest(false);
+    r.setViewport(0, 0, window.innerWidth, H);
+    r.setClearColor(this.scene.background || 0x000000, 1);
+  }
+
   render() {
+    if (this.areaCams) { this.renderAreaCams(); return; }
     this.stepCamera();
     this.controls.update();
     // Keep the camera above the model: the target stays at or above the lake

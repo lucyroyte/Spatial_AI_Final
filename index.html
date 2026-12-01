@@ -36,6 +36,7 @@
           <option value="night">Night trails</option>
         </select>
       </label>
+      <button id="btn-cams" title="Watch six areas of the park at once">Cameras</button>
       <button data-action="trees" id="btn-trees" class="on" title="Show or hide trees">Trees</button>
       <button id="btn-left-rail" class="rail-toggle" aria-controls="left-rail" title="Show the add and design panels">Add</button>
       <button id="btn-right-rail" class="rail-toggle" aria-controls="right-rail" title="Show the info panels">Info</button>
@@ -213,6 +214,22 @@
         <table id="mon-table"><thead><tr><th>Robot</th><th>Doing</th><th>Battery</th></tr></thead><tbody></tbody></table>
         <p class="muted mon-note">Lines on the map and in the park show where each robot has been over the last 4 hours. Click a robot to follow it.</p>
       </div>
+    </div>
+  </section>
+
+  <section id="cams" class="cams" hidden aria-label="Area cameras">
+    <div class="cams-head">
+      <div><b>Area cameras</b><span class="muted"> · six live views of the park. Click one to go there.</span></div>
+      <button id="cams-close" aria-label="Close the cameras">×</button>
+    </div>
+    <div class="cams-body">
+      <div class="cams-grid" id="cams-grid"></div>
+      <aside class="cams-side">
+        <h3>Park right now</h3>
+        <div id="cams-stats"></div>
+        <h3>To fix</h3>
+        <ol id="cams-todo"></ol>
+      </aside>
     </div>
   </section>
 

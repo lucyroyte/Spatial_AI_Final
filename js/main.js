@@ -601,3 +601,82 @@ function watchTrial(doc, workforce) {
   toast(`Trial ${trial} with the ${workforce === 'humans' ? 'human crew (hi-vis vests)' : 'robot fleet'} is now running in the park. Reset returns to the example.`, true);
 }
 $('rvp-frame').addEventListener('load', () => { try { addWatchButtons(); } catch (e) { console.warn(e); } });
+
+// ---------- area cameras ----------
+// Six fixed cameras on the places where things happen, each with a line on
+// who is there and what needs doing.
+const camAreas = () => {
+  const L = model.layout, sight = (n) => (L.sights || []).find((s) => s.name === n);
+  const lawn = (n) => model.lawns.find((l) => l.name === n);
+  const areas = [
+    { name: 'Cedar Hill', lawn: lawn('Cedar Hill') },
+    { name: 'Bow Bridge', at: sight('Bow Bridge') },
+    { name: 'The Ramble', at: L.woods.anchor || { x: 120, y: 250 }, dist: 220, woods: true },
+    { name: 'Robot Center', at: view.buildingPos, dist: 130 },
+    { name: 'Loeb Boathouse', at: sight('Loeb Boathouse') },
+    { name: 'Bethesda Terrace', at: sight('Bethesda Terrace') },
+  ];
+  return areas.map((a) => ({ ...a, at: a.at || a.lawn?.anchor })).filter((a) => a.at);
+};
+let camCells = [];
+const near = (list, p, r) => list.filter((e) => Math.hypot(e.x - p.x, e.y - p.y) < r);
+function camStatus(a) {
+  const R = a.woods ? 260 : 170;
+  const ppl = near(model.people, a.at, R).length;
+  const bots = near(model.robots(), a.at, R);
+  const mess = near(model.litter, a.at, R).length;
+  const bits = [];
+  if (ppl) bits.push(`${ppl} visitor${ppl === 1 ? '' : 's'}`);
+  for (const r of bots.slice(0, 2)) bits.push(`${r.id} ${r.state}`);
+  if (mess) bits.push(`${mess} litter`);
+  let level = mess > 3 ? 'bad' : mess > 0 ? 'warn' : 'ok', label = mess > 3 ? 'Messy' : mess > 0 ? 'Litter' : 'Clean';
+  if (a.lawn) {
+    const l = model.lawns.find((x) => x.id === a.lawn.id);
+    if (l.status !== 'open') { level = 'warn'; label = l.status === 'flooded' ? 'Flooded' : 'Closed'; }
+    else if (l.grassHeight > 12) { level = level === 'bad' ? 'bad' : 'warn'; label = 'Needs mowing'; }
+    bits.push(`grass ${l.grassHeight.toFixed(0)}″`);
+  }
+  if (a.woods) { const b = model.fences.filter((f) => f.status === 'broken').length; if (b) { level = 'warn'; label = `${b} broken fence${b === 1 ? '' : 's'}`; } }
+  return { text: bits.join(' · ') || 'quiet', level, label };
+}
+function renderCams() {
+  camCells.forEach(({ a, foot }) => {
+    const st = camStatus(a);
+    foot.innerHTML = `<b>${a.name}</b><span>${st.text}</span><i class="pill ${st.level}">${st.label}</i>`;
+  });
+  const lit = model.litter.length, broken = model.fences.filter((f) => f.status === 'broken').length;
+  const longGrass = model.lawns.filter((l) => l.grassHeight > 12).length, closed = model.lawns.filter((l) => l.status !== 'open').length;
+  const busy = model.robots().filter((r) => !['idle', 'docked', 'charging'].includes(r.state)).length;
+  $('cams-stats').innerHTML = [
+    ['Time', `Day ${model.day.number} · ${model.clock()}`], ['Visitors', model.people.length], ['Robots working', `${busy} of ${model.robots().length}`],
+    ['Litter on the ground', lit], ['Broken fences', broken], ['Lawns needing a mow', longGrass], ['Lawns closed or flooded', closed], ['Duckweed', `${Math.round(model.duckweedCover())}%`],
+  ].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('');
+  const todo = [];
+  if (broken) todo.push(`${broken} broken fence${broken === 1 ? '' : 's'} in the Ramble`);
+  if (lit) todo.push(`${lit} piece${lit === 1 ? '' : 's'} of litter, poop or holes`);
+  for (const l of model.lawns.filter((x) => x.grassHeight > 12).slice(0, 4)) todo.push(`Mow ${l.name} (${l.grassHeight.toFixed(0)}″)`);
+  if (model.duckweedCover() > 35) todo.push('Skim duckweed on the Lake');
+  $('cams-todo').innerHTML = todo.length ? todo.map((t) => `<li>${t}</li>`).join('') : '<li class="done">Nothing to fix. Robots are on top of it.</li>';
+}
+function setCams(open) {
+  $('cams').hidden = !open;
+  $('btn-cams').classList.toggle('on', open);
+  if (!open) { view.setAreaCams(null); camCells = []; return; }
+  setRvp(false); designer.open(false); setMonitor(false);
+  const grid = $('cams-grid');
+  grid.innerHTML = '';
+  camCells = camAreas().map((a, i) => {
+    const el = document.createElement('div');
+    el.className = 'cam';
+    el.innerHTML = `<i class="tag">CAM ${String(i + 1).padStart(2, '0')}</i><div class="view"></div><footer></footer>`;
+    el.addEventListener('click', () => { setCams(false); view.focus(a.at.x, a.at.y, 320); });
+    grid.appendChild(el);
+    return { a, el, view: el.querySelector('.view'), foot: el.querySelector('footer') };
+  });
+  view.setAreaCams(camCells.map(({ a, view: v }) => ({ x: a.at.x, y: a.at.y, dist: a.dist, el: v })));
+  renderCams();
+}
+$('btn-cams').addEventListener('click', () => setCams($('cams').hidden));
+$('cams-close').addEventListener('click', () => setCams(false));
+window.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !$('cams').hidden) setCams(false); });
+setInterval(() => { if (!$('cams').hidden) renderCams(); }, 500);
