@@ -526,6 +526,7 @@ function showPanel(side, key) {
 }
 for (const side of ['left', 'right']) for (const b of document.querySelectorAll(`#icons-${side} [data-open]`)) b.addEventListener('click', () => showPanel(side, b.dataset.open));
 openPanel.right = null; showPanel('right', 'live');
+showPanel('left', 'who'); // start with the robots-or-crew question open
 function railInsets() { view.setInsets(84, 84); }
 window.addEventListener('resize', railInsets);
 railInsets();
