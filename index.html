@@ -276,25 +276,25 @@
     <div class="sheet-body">
       <div class="about-step" id="about-step-1">
         <p class="step-label">Step 1 of 2 · What this is</p>
-        <p class="thesis">In a park where nobody holds the whole map, the layout is the information. Visitors and maintenance robots only know what they have seen, so where the signposts stand, which lawns are open and how the money is spent decide whether visitors find what they came for and whether the robots keep the park looking good. Those goals pull against each other, so we search for good layouts by running the park.</p>
-        <p>This is the Lake and the Ramble in Central Park, built from NYC Open Data: real paths, lawns, trees and surveyed ground elevation (the hills are drawn 3× taller so you can see them).</p>
+        <p class="thesis">Visitors wear out the lawns, drop litter and break fences. Who should keep the park looking good: a human crew or a fleet of robots? And once we know, how should the park itself be laid out for them?</p>
+        <p>This is the Lake and the Ramble in Central Park, built from NYC Open Data: real paths, lawns, trees and ground elevation (hills drawn 3× taller). Nobody here holds the whole map. Visitors, workers and robots only know what they have seen.</p>
         <div class="about-grid">
-          <section data-tone="visitor"><h3>The agents</h3><p><b>Visitors</b> (some with dogs) come in at the entrances with a few places to see and limited time. They only see what is in their cone of vision and build their own map and landmarks as they walk. <b>Robots</b> (mowers, stewards, skimmers) work out of the robot center at Cherry Hill and know only what they have seen too.</p></section>
-          <section data-tone="park"><h3>The environment</h3><p>Which of the 32 <b>signposts</b> stand, which <b>lawns</b> are closed, and the <b>budget</b> for robots. Rain floods low lawns, broken fences and litter get in the way, and visitors wear the grass down.</p></section>
-          <section data-tone="design"><h3>How we design</h3><p>Each environment is scored by running it: half for visitors (places seen, on time), half for the park (how long lawns, woods and lake stay presentable), minus the money spent. The designer compares environments side by side and evolves better ones.</p></section>
+          <section data-tone="visitor"><h3>The agents</h3><p><b>Visitors</b> (some with dogs) come in at the gates with a few places to find and limited time. <b>Robots</b> or a <b>human crew</b> mow, pick up litter, mend fences and skim the lake. Each one sees only its cone of vision and builds its own map and landmarks.</p></section>
+          <section data-tone="robot"><h3>Robots vs. people</h3><p>The same park, the same week of weather and visitors, kept up once by robots and once by a crew. We compare cost, CO₂ and how presentable the park stays, over three weeks.</p></section>
+          <section data-tone="design"><h3>Designing the park</h3><p>An environment is which signposts stand, which lawns are closed and the budget. Each is scored by running it. Evolve compares two side by side, or evolves better ones over many rounds.</p></section>
         </div>
       </div>
       <div class="about-step" id="about-step-2" hidden>
         <p class="step-label">Step 2 of 2 · How to use it</p>
         <div class="about-grid">
-          <section><h3>1 · Run time</h3><p><b>▶ Play</b>, <b>Step</b> (one minute), and speed <b>×1 / ×10 / ×25</b> in the bar at the bottom. A park day runs 6:00–22:00. <b>Reset</b> brings back the example.</p></section>
-          <section><h3>2 · Look around</h3><p>Drag to turn, right-drag to move, scroll to zoom. <b>View</b> switches between overview, <b>relief (3D)</b> and <b>night trails</b>. <b>Trees</b> hides the trees.</p></section>
-          <section><h3>3 · Follow someone</h3><p><b>Click</b> a visitor, dog or robot: the right panel shows its goals, plan and cone of vision, above the park status, legend and event log. <b>Double-click</b> (or <b>Z</b>) flies down and follows it. <b>Esc</b> flies back.</p></section>
-          <section><h3>4 · See what they know</h3><p><b>Perceive</b> shows the map visitors and robots have built from what they saw, and their landmarks. With someone selected, <b>K</b> shows only theirs.</p></section>
-          <section><h3>5 · Watch the robots</h3><p><b>Monitor</b> (or <b>M</b>) opens the robot center: every robot, its job and battery. <b>Auto</b> lets the controller buy and send robots within the <b>$ budget</b>.</p></section>
-          <section><h3>6 · Change the park</h3><p>The <b>left panel</b> adds visitors, dogs, litter and robots, breaks a fence, mows or closes a lawn, and turns on <b>rain</b> (it floods low lawns). Grey buttons need a person, lawn or fence selected.</p></section>
-          <section class="wide"><h3>7 · Design environments</h3><p><b>Evolve</b> (top bar, or <b>Evolve layouts</b> on the left) is the designer. <b>Choose side by side</b> runs two variations of the park and you keep one, then two more grow from it. <b>Evolve automatically</b> does that for as many epochs as you like and keeps the best score. <b>Open in park</b> loads any result here so you can watch it.</p></section>
-          <section class="wide"><h3>8 · Robots vs. people</h3><p><b>Who keeps the park?</b> at the top left switches the park between the robot fleet and a human crew, with the cost so far on the right. <b>Results</b> in the top bar runs the same park for three weeks with a human crew and with the robot fleet side by side, and compares cost, energy, carbon and how presentable the park stays.</p></section>
+          <section><h3>1 · Pick who keeps the park</h3><p><b>Who</b> (top left) switches between the <b>robot fleet</b> and a <b>human crew</b>. <b>Cost</b> (top right) shows what it has spent so far.</p></section>
+          <section><h3>2 · Run time</h3><p><b>▶ Play</b> or <b>Step</b> at the bottom. Speed <b>×1 / ×10 / ×25</b>. A park day runs 6:00–22:00. <b>Reset</b> starts over.</p></section>
+          <section><h3>3 · Look closer</h3><p><b>Click</b> anyone to see their goals and cone of vision. <b>Double-click</b> to fly down and follow. <b>Esc</b> flies back. <b>Cameras</b> shows six areas at once.</p></section>
+          <section><h3>4 · Change the park</h3><p>Icons on the left: <b>People</b> adds visitors, <b>Park</b> sets the weather and closes lawns, <b>Robots</b> buys robots. Grey buttons need a person, lawn or fence selected.</p></section>
+          <section><h3>5 · See what they know</h3><p><b>Perceive</b> paints the maps the agents have built: what visitors know, what the robots know, or one agent's map.</p></section>
+          <section><h3>6 · Read the park</h3><p>Icons on the right: <b>Park</b> for rain and the lake, <b>Key</b> for the legend, <b>Log</b> for what happened. Click the <b>Robot Center</b> to open its monitor.</p></section>
+          <section class="wide" data-tone="robot"><h3>7 · Results</h3><p>The full robots vs. people comparison: three weeks, three trials, cost, energy, carbon and damage. <b>Watch in 3D</b> loads any trial into the park.</p></section>
+          <section class="wide" data-tone="design"><h3>8 · Evolve</h3><p>Design the park. <b>Choose side by side</b>: two variations run and you keep one. <b>Evolve automatically</b>: the computer repeats it and keeps the best. <b>Open in park</b> loads a result here.</p></section>
         </div>
       </div>
       <div class="about-foot">
