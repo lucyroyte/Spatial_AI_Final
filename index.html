@@ -157,20 +157,28 @@
     </div>
   </section>
 
-  <section id="about" class="sheet" hidden aria-label="About this simulation">
+  <section id="about" class="sheet about" hidden aria-label="About this simulation">
     <div class="panel-head">
-      <span>About</span>
+      <span>Welcome to Central Park · how to use it</span>
       <button id="about-close" aria-label="Close">×</button>
     </div>
     <div class="sheet-body">
-      <p class="thesis">In a park where nobody holds the whole map, the layout is the information. The visitors and maintenance robots here only know what they have seen, so where the signposts stand, which lawns are open and how the money is split decide both whether visitors find what they came for and whether the robots can keep the park looking good. Those goals pull against each other, so we don't try to guess the best layout. We search for it by running the park.</p>
-      <p>This is the Lake and the Ramble in Central Park, rebuilt from NYC Open Data. Visitors come in at the entrances, look for a few places before their time runs out, and find their way back. Mowers, stewards and skimmers work out of a charging center at Cherry Hill.</p>
-      <ul>
-        <li>Click anyone to see their cone of vision, and press <b>K</b> to see the map they've built.</li>
-        <li><b>Design environments</b> runs two versions of the park side by side so you can pick one, or evolves them on its own for as many rounds as you like.</li>
-        <li><b>Open in park</b> loads a version here so you can watch it.</li>
-      </ul>
-      <p class="muted">By Lucy and Jay.</p>
+      <p class="thesis">In a park where nobody holds the whole map, the layout is the information. Visitors and maintenance robots only know what they have seen, so where the signposts stand, which lawns are open and how the money is spent decide whether visitors find what they came for and whether the robots keep the park looking good. Those goals pull against each other, so we search for good layouts by running the park.</p>
+      <p>This is the Lake and the Ramble in Central Park, built from NYC Open Data: real paths, lawns, trees and surveyed ground elevation (the hills are drawn 3× taller so you can see them). Visitors and their dogs come in at the entrances and look for a few places before their time runs out. Mowers, stewards and skimmers work out of the robot center at Cherry Hill.</p>
+      <div class="about-grid">
+        <section><h3>1 · Run time</h3><p><b>▶ Play</b>, <b>Step</b> (one minute) or <b>Fast ×10</b> in the bar at the bottom. <b>Rain</b> floods low lawns. A park day runs 6:00–22:00. <b>Reset</b> brings back the example.</p></section>
+        <section><h3>2 · Look around</h3><p>Drag to turn, right-drag to move, scroll to zoom. <b>View</b> switches between overview, lakeside, <b>relief (3D)</b> and <b>night trails</b>. <b>Trees</b> hides the trees.</p></section>
+        <section><h3>3 · Follow someone</h3><p><b>Click</b> a visitor, dog or robot to see its goals, plan and cone of vision. <b>Double-click</b> (or <b>Z</b>) flies down and follows it. <b>Esc</b> flies back.</p></section>
+        <section><h3>4 · See what they know</h3><p><b>Perceive</b> shows the map visitors and robots have built from what they saw, and their landmarks. With someone selected, <b>K</b> shows only theirs.</p></section>
+        <section><h3>5 · Watch the robots</h3><p><b>Monitor</b> (or <b>M</b>) opens the robot center: every robot, its job and battery. <b>Auto</b> lets the controller buy and send robots within the <b>$ budget</b>.</p></section>
+        <section><h3>6 · Change the park</h3><p><b>Add &amp; edit</b> adds visitors, dogs, litter and robots, breaks a fence, mows or closes a lawn. Select a person or lawn first for the actions about it.</p></section>
+        <section class="wide"><h3>7 · Design environments</h3><p><b>Evolve</b> is the designer. <b>Choose side by side</b> runs two variations of the park and you keep one, then two more grow from it. <b>Evolve automatically</b> does that for as many epochs as you like and keeps the best score. <b>Compare budgets</b> runs the same park with, say, $150k and $300k of robots. <b>Open in park</b> loads any result here so you can watch it.</p></section>
+        <section class="wide"><h3>8 · Robots vs. people</h3><p><b>Robots vs. people</b> in the bottom bar opens a second page. It runs the same park for three weeks with a human crew and with the robot fleet side by side, and compares cost, energy, carbon and how presentable the park stays.</p></section>
+      </div>
+      <div class="about-foot">
+        <button id="about-start" class="primary">Start exploring</button>
+        <span class="muted">Open this again any time with <b>?</b> at the top right. By Lucy and Jay.</span>
+      </div>
     </div>
   </section>
 
