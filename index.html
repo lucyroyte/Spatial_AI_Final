@@ -55,8 +55,9 @@
     </div>
     <span class="sep" aria-hidden="true"></span>
     <div class="group" aria-label="Robots">
-      <span class="group-label">Robots</span>
+      <span class="group-label"><span class="robots-only">Robots</span><span class="crew-only">Crew</span></span>
       <button data-action="monitor" id="btn-monitor" title="Open the robot center's monitor (M)">Monitor</button>
+      <span class="crew-only crew-count" id="crew-count" title="Crew members on site right now">Crew on site: 0</span>
       <button data-action="auto" id="btn-auto" class="on" title="Let the robot controller deploy, buy and park robots">Auto: on</button>
       <label class="budget" title="Robot budget: the total price of the fleet can't go over it">$<input id="budget" type="number" min="0" max="999" step="10" value="150">k</label>
     </div>
@@ -136,7 +137,8 @@
     </details>
     <details class="card" data-tone="robot" data-panel="robots" open>
       <summary>Add robots</summary>
-      <div class="tiles">
+      <p class="crew-only crew-note">A human crew is keeping the park, so there are no robots to buy. The controller calls workers in as jobs come up, up to 10 at a time. Switch to <b>Robot fleet</b> under <b>Who</b> to buy robots.</p>
+      <div class="tiles robots-only">
         <button data-action="addMower" class="tile" title="Add an idle mower robot on a random path. It mows lawns and reseeds worn grass."><img data-thumb="mower" alt=""><b>Mower</b><small>$18k<br>mows lawns</small></button>
         <button data-action="addSteward" class="tile" title="Add an idle steward robot on a random path. It picks up litter and mends fences."><img data-thumb="steward" alt=""><b>Steward</b><small>$12k<br>litter, fences</small></button>
         <button data-action="addSkimmer" class="tile" title="Add an idle skimmer robot on the lake. It skims duckweed."><img data-thumb="skimmer" alt=""><b>Skimmer</b><small>$15k<br>duckweed</small></button>

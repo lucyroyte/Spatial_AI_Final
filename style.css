@@ -600,3 +600,11 @@ h1, h2, h3, #legend h4, .about-grid h3, .cams-side h3, #designer h3, .des-card h
 .who-switch button, .pc-opts button b { font-size: 13.5px; }
 .tile b { font-size: 13px; }
 .live-grid b { font-size: 21px; font-weight: 700; }
+
+/* Human crew mode: hide what only makes sense for robots. */
+.crew-only { display: none !important; }
+body.crew .crew-only { display: revert !important; }
+body.crew .robots-only, body.crew #btn-auto, body.crew label.budget { display: none !important; }
+body.crew #icons-left [data-open="robots"] svg { opacity: .45; }
+.crew-note { margin: 8px 0 2px; font-size: 12px; color: var(--muted); line-height: 1.45; }
+.crew-count { font-size: 12px; font-weight: 650; color: #1f5fd1; padding: 0 4px; white-space: nowrap; }

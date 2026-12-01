@@ -718,6 +718,11 @@ function renderLive() {
   $('lv-lawns').textContent = model.day.steps ? `${Math.round(d.lawns * 100)}%` : '–';
   $('lv-litter').textContent = model.litter.length;
   $('live-card').style.setProperty('--tone', model.workforce === 'humans' ? '#1f5fd1' : '#d4561c');
+  // Robot-only controls step aside while a human crew keeps the park.
+  const crew = model.workforce === 'humans';
+  document.body.classList.toggle('crew', crew);
+  if (crew) $('crew-count').textContent = `Crew on site: ${model.robots().filter((r) => r.human && !['docked', 'off'].includes(r.state)).length}`;
+  for (const b of document.querySelectorAll('[data-who]')) b.classList.toggle('on', whoChosen ? b.dataset.who === model.workforce : false);
 }
 setInterval(renderLive, 400);
 renderLive();
