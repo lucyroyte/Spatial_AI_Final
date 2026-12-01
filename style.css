@@ -549,3 +549,24 @@ body:has(#cams:not([hidden])) .rail, body:has(#cams:not([hidden])) #toasts { vis
 .live-grid b { font-size: 19px; font-variant-numeric: tabular-nums; color: var(--tone); line-height: 1.15; }
 .live-grid span { font-size: 10.5px; color: var(--muted); }
 #live-card .card-title { color: var(--tone); }
+
+/* Icon bars: small icon buttons with one word; panels open beside them. */
+.iconbar { position: fixed; top: 92px; z-index: 5; width: 60px; display: flex; flex-direction: column; gap: 4px; padding: 6px 5px;
+  background: var(--panel); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow); }
+.iconbar.left { left: 16px; } .iconbar.right { right: 16px; }
+.iconbar button { flex-direction: column; gap: 2px; padding: 7px 0 5px; border: 0; border-radius: 10px; background: transparent; color: #3c4f3f; justify-content: center; }
+.iconbar button:hover { background: #f1f4ef; }
+.iconbar button.on { background: #1f3d2e; color: #fff; }
+.iconbar svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.iconbar span { font-size: 10px; font-weight: 600; }
+.rail.left { left: 86px; } .rail.right { right: 86px; }
+.rail { pointer-events: none; background: none; }
+.rail > * { pointer-events: auto; }
+.rail > [data-panel]:not(.active) { display: none !important; }
+.rail .rail-note { display: none; }
+#inspector.card.empty { display: none !important; }
+#perceive-card { order: -1; }
+@media (max-width: 1000px) {
+  .rail, .rail.left, .rail.right { display: flex; top: 92px; bottom: auto; max-height: calc(100vh - 180px); width: min(300px, calc(100vw - 110px)); }
+  .iconbar { top: 92px; width: 54px; }
+}

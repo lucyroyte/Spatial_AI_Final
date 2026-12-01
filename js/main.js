@@ -514,23 +514,19 @@ window.__select = select;
 window.__overlay = setOverlay;
 
 // ---------- side panels ----------
-// On wide screens both rails stay open and the park is centred between
-// them; on narrow ones "Add" and "Info" in the top bar open one at a time.
-const narrow = () => window.matchMedia('(max-width: 1000px)').matches;
-function railInsets() {
-  if (narrow()) { view.setInsets(0, 0); return; }
-  const l = $('left-rail').getBoundingClientRect(), r = $('right-rail').getBoundingClientRect();
-  view.setInsets(l.width ? l.right + 8 : 0, r.width ? window.innerWidth - r.left + 8 : 0);
+// Icon bars on both edges; each icon opens its panel beside it (one per
+// side). The selection panel on the right opens by itself when something
+// is selected.
+const openPanel = { left: null, right: 'live' };
+function showPanel(side, key) {
+  openPanel[side] = openPanel[side] === key ? null : key;
+  const rail = $(side === 'left' ? 'left-rail' : 'right-rail');
+  for (const c of rail.querySelectorAll('[data-panel]')) c.classList.toggle('active', c.dataset.panel === openPanel[side]);
+  for (const b of document.querySelectorAll(`#icons-${side} [data-open]`)) b.classList.toggle('on', b.dataset.open === openPanel[side]);
 }
-function toggleRail(side) {
-  const other = side === 'left' ? 'right' : 'left';
-  document.body.classList.remove(`show-${other}`);
-  document.body.classList.toggle(`show-${side}`);
-  $('btn-left-rail').classList.toggle('on', document.body.classList.contains('show-left'));
-  $('btn-right-rail').classList.toggle('on', document.body.classList.contains('show-right'));
-}
-$('btn-left-rail').addEventListener('click', () => toggleRail('left'));
-$('btn-right-rail').addEventListener('click', () => toggleRail('right'));
+for (const side of ['left', 'right']) for (const b of document.querySelectorAll(`#icons-${side} [data-open]`)) b.addEventListener('click', () => showPanel(side, b.dataset.open));
+openPanel.right = null; showPanel('right', 'live');
+function railInsets() { view.setInsets(84, 84); }
 window.addEventListener('resize', railInsets);
 railInsets();
 view.fitCamera();
@@ -702,8 +698,8 @@ function keepBy(workforce) {
   select(null); renderLog();
   for (const b of document.querySelectorAll('[data-who]')) b.classList.toggle('on', b.dataset.who === workforce);
   $('who-note').textContent = workforce === 'humans'
-    ? 'A human crew in hi-vis vests on 8-hour shifts: groundskeepers on ride-on mowers, park workers, a skiff on the lake. Same week as the robots.'
-    : 'The robot fleet: mowers, stewards and skimmers on batteries, bought within the budget. Same week as the crew.';
+    ? 'Crew in hi-vis vests, 8-hour shifts. Same week as the robots.'
+    : 'Mowers, stewards and skimmers. Same week as the crew.';
   if (!playing) run('play');
   renderLive();
 }
