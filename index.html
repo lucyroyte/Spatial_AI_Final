@@ -22,7 +22,7 @@
     <div class="brand"><strong>Central Park</strong><span>Designing a park for agents who only know what they've seen</span></div>
     <nav class="stages" aria-label="Mode">
       <button id="stage-explore" class="on" aria-pressed="true" title="Watch the park">Explore</button>
-      <button id="stage-rvp" aria-pressed="false" aria-controls="rvp" title="Who should keep the park: a human crew or a robot fleet?">Robots vs. People</button>
+      <button id="stage-rvp" aria-pressed="false" aria-controls="rvp" title="Robots vs. People: three simulated weeks with a human crew and with the robot fleet, compared">Results</button>
       <button id="stage-perceive" aria-pressed="false" title="See what visitors and robots know (K for the selected one)">Perceive</button>
       <button id="btn-design" class="primary" aria-controls="designer" aria-expanded="false" title="Generate, compare and evolve park layouts">Evolve</button>
     </nav>
@@ -69,6 +69,14 @@
 
 
   <aside id="left-rail" class="rail left" aria-label="Add to the park and design it">
+    <section class="card who-card" data-tone="who">
+      <div class="card-title">Who keeps the park?</div>
+      <div class="who-switch" role="group" aria-label="Who keeps the park">
+        <button data-who="robots"><i class="dot" style="background:#d4561c"></i>Robot fleet</button>
+        <button data-who="humans"><i class="dot" style="background:#1f5fd1"></i>Human crew</button>
+      </div>
+      <p class="who-note" id="who-note">The example park. Pick one to run the same week of weather and visitors with robots or with a human crew, then press Play.</p>
+    </section>
     <section id="perceive-card" class="card" data-tone="know" hidden>
       <div class="card-title">What do they know?</div>
       <p class="pc-intro">Nobody here has the whole map. Pick what to paint over the park:</p>
@@ -141,6 +149,15 @@
       </div>
       <div id="insp-actions" class="insp-actions" hidden></div>
       <div id="insp-body"><p class="muted"><b>Click</b> a person, dog, boat, robot, lawn, fence, litter or the robot center to see it here. <b>Double-click</b> someone who moves to zoom in and follow; <b>Esc</b> zooms back out.</p></div>
+    </section>
+    <section id="live-card" class="card" data-tone="who">
+      <div class="card-title">Upkeep so far <span id="live-who" class="muted"></span></div>
+      <div class="live-grid">
+        <div><b id="lv-cost">$0</b><span>spent</span></div>
+        <div><b id="lv-co2">0 kg</b><span>CO₂</span></div>
+        <div><b id="lv-lawns">–</b><span>lawns looking good</span></div>
+        <div><b id="lv-litter">0</b><span>litter on the ground</span></div>
+      </div>
     </section>
     <section id="status" class="card" data-tone="water" aria-live="polite">
       <div class="card-title">Park status</div>
@@ -267,7 +284,7 @@
           <section><h3>5 · Watch the robots</h3><p><b>Monitor</b> (or <b>M</b>) opens the robot center: every robot, its job and battery. <b>Auto</b> lets the controller buy and send robots within the <b>$ budget</b>.</p></section>
           <section><h3>6 · Change the park</h3><p>The <b>left panel</b> adds visitors, dogs, litter and robots, breaks a fence, mows or closes a lawn, and turns on <b>rain</b> (it floods low lawns). Grey buttons need a person, lawn or fence selected.</p></section>
           <section class="wide"><h3>7 · Design environments</h3><p><b>Evolve</b> (top bar, or <b>Evolve layouts</b> on the left) is the designer. <b>Choose side by side</b> runs two variations of the park and you keep one, then two more grow from it. <b>Evolve automatically</b> does that for as many epochs as you like and keeps the best score. <b>Open in park</b> loads any result here so you can watch it.</p></section>
-          <section class="wide"><h3>8 · Robots vs. people</h3><p><b>Robots vs. People</b> in the top bar runs the same park for three weeks with a human crew and with the robot fleet side by side, and compares cost, energy, carbon and how presentable the park stays.</p></section>
+          <section class="wide"><h3>8 · Robots vs. people</h3><p><b>Who keeps the park?</b> at the top left switches the park between the robot fleet and a human crew, with the cost so far on the right. <b>Results</b> in the top bar runs the same park for three weeks with a human crew and with the robot fleet side by side, and compares cost, energy, carbon and how presentable the park stays.</p></section>
         </div>
       </div>
       <div class="about-foot">

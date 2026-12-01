@@ -7,6 +7,7 @@ import { OVERLAYS, LANDMARK_COLORS } from './knowledge.js';
 import { setupDesigner } from './designer-ui.js';
 import { renderThumbs } from './thumbs.js';
 import { trialEnvs, withSigns } from './econ-plan.js';
+import { costs, defaults } from './econ-costs.js';
 
 const $ = (id) => document.getElementById(id);
 let layout;
@@ -687,3 +688,39 @@ $('btn-cams').addEventListener('click', () => setCams($('cams').hidden));
 $('cams-close').addEventListener('click', () => setCams(false));
 window.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !$('cams').hidden) setCams(false); });
 setInterval(() => { if (!$('cams').hidden) renderCams(); }, 500);
+
+// ---------- who keeps the park ----------
+// The robots vs. people question, in the park itself: the same week of
+// weather and visitors (trial 1), kept up by the robot fleet or a human
+// crew, with what it has cost so far.
+let whoChosen = null;
+function keepBy(workforce) {
+  const job = trialEnvs({ budget: Number($('budget').value) || 150 }).find((j) => j.trial === 1 && j.env.workforce === workforce);
+  model.reset(withSigns(job.env, model));
+  whoChosen = workforce;
+  $('budget').value = model.budget / 1000;
+  select(null); renderLog();
+  for (const b of document.querySelectorAll('[data-who]')) b.classList.toggle('on', b.dataset.who === workforce);
+  $('who-note').textContent = workforce === 'humans'
+    ? 'A human crew in hi-vis vests on 8-hour shifts: groundskeepers on ride-on mowers, park workers, a skiff on the lake. Same week as the robots.'
+    : 'The robot fleet: mowers, stewards and skimmers on batteries, bought within the budget. Same week as the crew.';
+  if (!playing) run('play');
+  renderLive();
+}
+for (const b of document.querySelectorAll('[data-who]')) b.addEventListener('click', () => keepBy(b.dataset.who));
+const A = defaults();
+const money = (v) => (v >= 1000 ? `$${(v / 1000).toFixed(v >= 10000 ? 0 : 1)}k` : `$${Math.round(v)}`);
+function renderLive() {
+  let c = null;
+  try { c = costs(model.econSnapshot(true), A); } catch (e) { /* no ledger yet */ }
+  const who = model.workforce === 'humans' ? 'human crew' : 'robot fleet';
+  $('live-who').textContent = `· ${who}`;
+  $('lv-cost').textContent = c && Number.isFinite(c.total) ? money(c.total) : '$0';
+  $('lv-co2').textContent = c && Number.isFinite(c.co2) ? `${Math.round(c.co2)} kg` : '0 kg';
+  const d = model.dayShares();
+  $('lv-lawns').textContent = model.day.steps ? `${Math.round(d.lawns * 100)}%` : '–';
+  $('lv-litter').textContent = model.litter.length;
+  $('live-card').style.setProperty('--tone', model.workforce === 'humans' ? '#1f5fd1' : '#d4561c');
+}
+setInterval(renderLive, 400);
+renderLive();
