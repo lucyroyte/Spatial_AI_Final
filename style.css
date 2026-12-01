@@ -473,3 +473,4 @@ body:has(.sheet:not([hidden]))::before { content: ''; position: fixed; inset: 0;
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 2l9.5 5.2-4.1 1.1 2.6 4.6-1.7 1-2.6-4.6L3.6 12z' fill='black'/%3E%3C/svg%3E") center / contain no-repeat;
           mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 2l9.5 5.2-4.1 1.1 2.6 4.6-1.7 1-2.6-4.6L3.6 12z' fill='black'/%3E%3C/svg%3E") center / contain no-repeat; }
 .needs-label.ready::before { content: ''; width: 8px; height: 8px; border-radius: 50%; opacity: 1; -webkit-mask: none; mask: none; }
+.dot.dog { background: #8b5a2b; }
