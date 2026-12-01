@@ -206,6 +206,7 @@ export class View {
     this.pickables = [];     // meshes for raycast picking (regions, fences)
     this.entityScale = 1;
     this.night = false;
+    this.dayTrails = true; // the page opens on the overview
     this.visitorTrails = new WeakMap();
     this.terrain = buildTerrain(model.layout);
     ground = this.terrain.at;
@@ -245,6 +246,8 @@ export class View {
   setScenePreset(preset) {
     this.fly = this.follow = this.flyHome = null;
     this.night = preset === 'night';
+    // The overview also draws everyone's recent trails, in daytime colours.
+    this.dayTrails = preset === 'overview';
     this.fitCamera();
     if (preset === 'relief') {
       // Low from the south-west, looking up the slope to Vista Rock.
@@ -735,7 +738,7 @@ export class View {
   updateTrails(lakeY) {
     const g = this.trailLines.geometry;
     let k = 0;
-    if (this.showTrails || this.night) {
+    if (this.showTrails || this.night || this.dayTrails) {
       const pa = g.attributes.position.array, ca = g.attributes.color.array, col = new THREE.Color(), max = pa.length;
       for (const r of this.model.robots()) {
         const tr = r.trail, water = r.kind === 'skimmer';
@@ -748,8 +751,8 @@ export class View {
           k += 6;
         }
       }
-      if (this.night) {
-        col.set('#71cfff');
+      if (this.night || this.dayTrails) {
+        col.set(this.night ? '#71cfff' : '#1d4ed8');
         for (const p of this.model.people) {
           const trail = this.visitorTrails.get(p) || [];
           for (let i = 1; i < trail.length && k + 6 <= max; i++) {
