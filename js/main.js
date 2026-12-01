@@ -346,6 +346,7 @@ function run(action, btn) {
     case 'auto': res = model.toggleAuto(); break;
     case 'monitor': setMonitor($('monitor').hidden); break;
     case 'evolve': designer.open(true, 'manual'); break;
+    case 'rvp': setRvp(true); break;
     case 'about': setAbout($('about').hidden); break;
     case 'trees': view.setTreesVisible(!view.trees.visible); $('btn-trees').classList.toggle('on', view.trees.visible); break;
     case 'reset': model.reset(); $('budget').value = model.budget / 1000; select(null); toast('Example scene restored.', true); break;
@@ -476,7 +477,8 @@ window.addEventListener('keydown', (ev) => {
   if (ev.key === 'f' && selected()) { const e = selected(); const p = e.anchor || e.position || e; view.focus(p.x, p.y); }
   if (ev.key === ' ') { ev.preventDefault(); run('play'); }
   if (ev.key === 'Escape') {
-    if (!$('designer').hidden) designer.open(false);
+    if (!$('rvp').hidden) setRvp(false);
+    else if (!$('designer').hidden) designer.open(false);
     else if (!$('about').hidden) setAbout(false);
     else if (!$('monitor').hidden) setMonitor(false);
     else select(null);
@@ -540,3 +542,21 @@ let centerTrip = false;
 window.addEventListener('open-monitor', openCenter);
 
 renderThumbs();
+
+// ---------- Robots vs. People, inside the site ----------
+// The comparison page runs in a frame over the park, styled to match.
+function setRvp(open) {
+  if (open && !$('rvp-frame').src) $('rvp-frame').src = 'economics.html?embed=1';
+  $('rvp').hidden = !open;
+  $('stage-rvp').classList.toggle('on', open);
+  $('stage-rvp').setAttribute('aria-pressed', String(open));
+  if (open) {
+    designer.open(false); setMonitor(false);
+    for (const id of ['stage-explore', 'stage-perceive']) $(id).classList.remove('on');
+  } else setOverlay(view.knowledge.mode);
+}
+$('stage-rvp').addEventListener('click', () => setRvp($('rvp').hidden));
+$('rvp-close').addEventListener('click', () => setRvp(false));
+$('stage-explore').addEventListener('click', () => setRvp(false));
+$('stage-perceive').addEventListener('click', () => setRvp(false));
+$('btn-design').addEventListener('click', () => setRvp(false));

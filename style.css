@@ -495,3 +495,16 @@ body:has(#perceive-card:not([hidden])) #overlay-key { display: none; }
 .pc-opts button.on, .pc-opts button.on:hover:not(:disabled) { background: var(--tint); color: var(--text); filter: none; }
 .pc-opts button:focus-visible { outline: 2px solid var(--tone); outline-offset: 1px; }
 .pc-opts button:focus:not(:focus-visible) { outline: none; }
+
+/* Robots vs. People sheet: nearly full screen, the page inside a frame. */
+.sheet.rvp { left: 16px; right: 16px; top: 92px; bottom: 16px; width: auto; max-height: none; transform: none; display: flex; flex-direction: column; padding: 10px 12px 12px; overflow: hidden; }
+.sheet.rvp[hidden] { display: none; }
+.rvp .panel-head small { font-weight: 400; font-size: 12px; }
+.rvp-actions { display: flex; align-items: center; gap: 12px; font-size: 12px; font-weight: 400; }
+.rvp-actions a { text-decoration: none; }
+.rvp-actions a:hover { text-decoration: underline; }
+#rvp-frame { flex: 1; width: 100%; border: 0; border-radius: 10px; background: #fffdf8; }
+#toolbar .stages #stage-rvp:not(.on) { color: #ffd2b0; }
+/* Keep the top bar bright and usable above the dimmed park while the
+   Robots vs. People sheet is open, so the modes can be switched. */
+body:has(#rvp:not([hidden])) #toolbar { z-index: 9; }

@@ -181,3 +181,15 @@ input[type="number"] { width: 72px; }
 .key .k-tough { border: 0; background: #4f9d5a; }
 .key .k-meadow { border: 0; background: #d9c36a; }
 .key .k-rest { border: 0; background: #9aa3ad; }
+
+/* Inside the main site (economics.html?embed=1): no own header, and the
+   main site's warm palette, serif headings and park map colours. */
+:root.embed {
+  --bg: #fffdf8; --surface: #ffffff; --border: rgba(34, 53, 38, 0.16); --text: #223526; --muted: #536452;
+  --accent: #285b41; --btn: #f4f2e8; --btn-hover: #e9ecdc; --humans: #1f5fd1; --robots: #d4561c;
+  --m-ground: #dfe6d3; --m-lawn: #9cc27a; --m-worn: #c9a76c; --m-woods: #5c8a54; --m-path: #efe6d2; --m-water: #7fb4c9;
+}
+:root.embed .top { display: none; }
+:root.embed main { padding-top: 6px; }
+:root.embed h1, :root.embed h2 { font-family: Georgia, "Times New Roman", serif; font-weight: 600; letter-spacing: -0.01em; color: #1f3d2e; }
+:root.embed .card { border-radius: 12px; box-shadow: 0 4px 16px rgba(24, 40, 28, 0.08); }
