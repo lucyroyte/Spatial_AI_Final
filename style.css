@@ -579,3 +579,14 @@ body:has(#cams:not([hidden])) .rail, body:has(#cams:not([hidden])) #toasts { vis
 .card > summary, .card-title { font-size: 16px; }
 .live-grid b { font-size: 22px; }
 .stages button, .iconbar span { font-family: "DM Sans", system-ui, sans-serif; }
+/* Every title in DM Serif Display. */
+h1, h2, h3, #legend h4, .about-grid h3, .cams-side h3, #designer h3, .des-card h4, .des-card .label,
+.who-switch button, .pc-opts button b, .tile b, .mon-side th, .step-label, .goal-head b, .park-report summary {
+  font-family: "DM Serif Display", Georgia, serif; font-weight: 400; letter-spacing: 0;
+}
+#legend h4 { text-transform: none; font-size: 14px; letter-spacing: 0; }
+.step-label { text-transform: none; font-size: 14px; letter-spacing: 0; }
+.about-grid h3 { font-size: 15px; }
+.who-switch button, .pc-opts button b { font-size: 14.5px; }
+.tile b { font-size: 15px; }
+#legend h4 span { font-family: "DM Sans", system-ui, sans-serif; font-size: 10.5px; }
