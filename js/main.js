@@ -610,10 +610,10 @@ const camAreas = () => {
   const lawn = (n) => model.lawns.find((l) => l.name === n);
   const areas = [
     { name: 'Cedar Hill', lawn: lawn('Cedar Hill') },
-    { name: 'Bow Bridge', at: sight('Bow Bridge') },
+    { name: 'The Lake', at: model.lake.anchor || L.lake.anchor, dist: 320, lake: true },
     { name: 'The Ramble', at: L.woods.anchor || { x: 120, y: 250 }, dist: 220, woods: true },
     { name: 'Robot Center', at: view.buildingPos, dist: 130 },
-    { name: 'Loeb Boathouse', at: sight('Loeb Boathouse') },
+    { name: 'Boathouse Lawn', lawn: lawn('Boathouse Lawn'), dist: 170 },
     { name: 'Bethesda Terrace', at: sight('Bethesda Terrace') },
   ];
   return areas.map((a) => ({ ...a, at: a.at || a.lawn?.anchor })).filter((a) => a.at);
@@ -635,6 +635,13 @@ function camStatus(a) {
     if (l.status !== 'open') { level = 'warn'; label = l.status === 'flooded' ? 'Flooded' : 'Closed'; }
     else if (l.grassHeight > 12) { level = level === 'bad' ? 'bad' : 'warn'; label = 'Needs mowing'; }
     bits.push(`grass ${l.grassHeight.toFixed(0)}″`);
+  }
+  if (a.lake) {
+    const dw = Math.round(model.duckweedCover()), sk = model.robots().filter((r) => r.kind === 'skimmer');
+    bits.length = 0;
+    bits.push(`duckweed ${dw}%`, `${sk.length} skimmer${sk.length === 1 ? '' : 's'}`);
+    const boats = model.boats.length; if (boats) bits.push(`${boats} boat${boats === 1 ? '' : 's'}`);
+    level = dw > 35 ? 'warn' : 'ok'; label = dw > 35 ? 'Duckweed' : 'Clear';
   }
   if (a.woods) { const b = model.fences.filter((f) => f.status === 'broken').length; if (b) { level = 'warn'; label = `${b} broken fence${b === 1 ? '' : 's'}`; } }
   return { text: bits.join(' · ') || 'quiet', level, label };
