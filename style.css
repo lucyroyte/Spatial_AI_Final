@@ -1,5 +1,5 @@
 @font-face { font-family: "DM Sans"; src: url("fonts/DMSans.ttf") format("truetype"); font-weight: 100 1000; font-style: normal; font-display: swap; }
-@font-face { font-family: "DM Serif Display"; src: url("fonts/DMSerifDisplay-Regular.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Fraunces"; src: url("fonts/Fraunces.ttf") format("truetype"); font-weight: 100 900; font-display: swap; }
 :root {
   --panel: rgba(255, 255, 255, 0.93);
   --border: rgba(15, 23, 42, 0.12);
@@ -270,7 +270,7 @@ details.more .menu p { margin: 0; font-size: 11px; }
 
 #toolbar { top: 16px; left: 16px; right: 16px; gap: 8px 16px; padding: 10px 14px; border-radius: 14px; }
 .brand { margin-right: auto; }
-.brand strong { font: 400 28px/1.05 "DM Serif Display", Georgia, serif; letter-spacing: -0.005em; }
+.brand strong { font: 600 28px/1.05 "Fraunces", Georgia, serif; font-variation-settings: "SOFT" 100, "opsz" 72; letter-spacing: -0.005em; }
 .brand span { margin-top: 3px; }
 .stages { display: flex; gap: 4px; }
 .stages button { padding: 7px 12px; font-weight: 650; }
@@ -573,16 +573,16 @@ body:has(#cams:not([hidden])) .rail, body:has(#cams:not([hidden])) #toasts { vis
   .iconbar { top: 92px; width: 54px; }
 }
 
-/* DM Serif Display for titles and the big numbers; DM Sans for the rest. */
+/* Fraunces for titles and the big numbers; DM Sans for the rest. */
 .panel-head > span:first-child, .card > summary, .card-title, #insp-kind, .sheet h3, .cams-head b, .cams-side h3,
-.live-grid b, .map-cta b { font-family: "DM Serif Display", Georgia, serif; font-weight: 400; letter-spacing: 0; }
+.live-grid b, .map-cta b { font-family: "Fraunces", Georgia, serif; font-weight: 600; font-variation-settings: "SOFT" 100, "opsz" 36; letter-spacing: 0; }
 .card > summary, .card-title { font-size: 16px; }
 .live-grid b { font-size: 22px; }
 .stages button, .iconbar span { font-family: "DM Sans", system-ui, sans-serif; }
-/* Every title in DM Serif Display. */
+/* Every title in Fraunces. */
 h1, h2, h3, #legend h4, .about-grid h3, .cams-side h3, #designer h3, .des-card h4, .des-card .label,
 .who-switch button, .pc-opts button b, .tile b, .mon-side th, .step-label, .goal-head b, .park-report summary {
-  font-family: "DM Serif Display", Georgia, serif; font-weight: 400; letter-spacing: 0;
+  font-family: "Fraunces", Georgia, serif; font-weight: 600; font-variation-settings: "SOFT" 100, "opsz" 36; letter-spacing: 0;
 }
 #legend h4 { text-transform: none; font-size: 14px; letter-spacing: 0; }
 .step-label { text-transform: none; font-size: 14px; letter-spacing: 0; }
@@ -590,3 +590,6 @@ h1, h2, h3, #legend h4, .about-grid h3, .cams-side h3, #designer h3, .des-card h
 .who-switch button, .pc-opts button b { font-size: 14.5px; }
 .tile b { font-size: 15px; }
 #legend h4 span { font-family: "DM Sans", system-ui, sans-serif; font-size: 10.5px; }
+
+/* Fraunces, soft and slightly rounded, for every title. */
+.brand strong, h1, h2, h3, h4, .card-title, .card > summary, .t-label { font-variation-settings: "SOFT" 100, "opsz" 36; }
