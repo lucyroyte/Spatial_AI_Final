@@ -323,3 +323,14 @@ details.more[open] summary { background: var(--btn-hover); }
 .cmp-table th, .cmp-table td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; }
 .cmp-table td:first-child { color: var(--muted); white-space: nowrap; }
 .cmp-notes { font-size: 12px; line-height: 1.5; padding-left: 18px; margin: 6px 0 12px; }
+
+.sheet.about { width: min(860px, calc(100vw - 20px)); }
+.about-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin: 10px 0 6px; }
+.about-grid section { background: var(--btn); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; }
+.about-grid section.wide { grid-column: 1 / -1; }
+.about-grid h3 { margin: 0 0 3px; font-size: 12.5px; color: var(--accent); }
+.about-grid p { margin: 0; font-size: 12.5px; }
+.about-foot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 10px; }
+.about-foot .primary { background: var(--accent); color: #fff; border-color: var(--accent); padding: 7px 16px; font-weight: 650; }
+.about-foot { position: sticky; bottom: -12px; background: var(--panel); padding: 8px 0 4px; margin-bottom: -4px; }
+body:has(.sheet:not([hidden])) .hint { display: none; }

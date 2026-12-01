@@ -358,6 +358,9 @@ function setAbout(open) {
   $('btn-about').classList.toggle('on', open);
 }
 $('about-close').addEventListener('click', () => setAbout(false));
+$('about-start').addEventListener('click', () => setAbout(false));
+// Everyone starts with the how-to; close it to start.
+setAbout(true);
 const designer = setupDesigner({
   model, toast,
   openInPark(env, label) {
