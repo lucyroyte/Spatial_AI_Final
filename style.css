@@ -420,3 +420,7 @@ body:has(.sheet:not([hidden]))::before { content: ''; position: fixed; inset: 0;
 .needs-label.ready { color: var(--tone); font-weight: 650; }
 .needs-label.ready::before { content: '●'; font-size: 9px; }
 .card .btns.needs { margin-top: 5px; }
+.speed { display: inline-flex; gap: 0; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.speed button { border: 0; border-radius: 0; padding: 5px 9px; background: var(--btn); }
+.speed button + button { border-left: 1px solid var(--border); }
+.speed button.on { background: #1f3d2e; color: #fff; }

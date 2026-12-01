@@ -15,7 +15,7 @@ try { layout = await loadLayout('data/park.json'); } catch (err) {
 const model = new Model(layout);
 const view = new View($('scene'), model);
 let selection = null; // { kind, id }
-let playing = null, fast = false;
+let playing = null, speed = 1;
 
 const fmt = (v, d = 1) => (Math.round(v * 10 ** d) / 10 ** d).toFixed(d);
 const inches = (v) => `${fmt(v)}″`;
@@ -297,13 +297,13 @@ function updateButtons() {
 
 // ---------- actions ----------
 function advance() {
-  for (let i = fast ? 10 : 1; i > 0; i--) model.advance();
+  for (let i = speed; i > 0; i--) model.advance();
   for (const a of model.alerts) toast(a);
   if (selection && !model.get(selection.id)) select(null);
   renderLog();
 }
 
-function run(action) {
+function run(action, btn) {
   const e = selected();
   let res = { ok: true };
   switch (action) {
@@ -329,10 +329,10 @@ function run(action) {
       $('btn-play').textContent = playing ? '❚❚ Pause' : '▶ Play';
       $('btn-play').classList.toggle('on', !!playing);
       break;
-    case 'fast':
-      fast = !fast;
-      $('btn-fast').classList.toggle('on', fast);
-      if (fast && !playing) run('play');
+    case 'speed':
+      speed = Number(btn?.dataset.speed) || 1;
+      for (const b of document.querySelectorAll('[data-action="speed"]')) b.classList.toggle('on', b === btn);
+      if (speed > 1 && !playing) run('play');
       break;
     case 'auto': res = model.toggleAuto(); break;
     case 'monitor': setMonitor($('monitor').hidden); break;
@@ -350,7 +350,7 @@ function run(action) {
   renderInspector();
 }
 
-document.querySelectorAll('#toolbar [data-action], #timebar [data-action], #left-rail [data-action]').forEach((b) => b.addEventListener('click', () => run(b.dataset.action)));
+document.querySelectorAll('#toolbar [data-action], #timebar [data-action], #left-rail [data-action]').forEach((b) => b.addEventListener('click', () => run(b.dataset.action, b)));
 $('insp-close').addEventListener('click', () => select(null));
 $('insp-body').addEventListener('click', (ev) => {
   if (ev.target.closest('[data-know]')) setOverlay(view.knowledge.mode === 'agent' ? 'off' : 'agent');

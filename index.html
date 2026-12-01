@@ -46,7 +46,11 @@
     <div class="group" aria-label="Time">
       <button data-action="play" id="btn-play" class="play" title="Run time continuously (Space)">▶ Play</button>
       <button data-action="advance" title="Advance one minute">Step</button>
-      <button data-action="fast" id="btn-fast" title="Run 10 minutes per tick">Fast ×10</button>
+      <span class="speed" role="group" aria-label="Speed">
+        <button data-action="speed" data-speed="1" class="on" title="One simulated minute per tick">×1</button>
+        <button data-action="speed" data-speed="10" title="10 simulated minutes per tick">×10</button>
+        <button data-action="speed" data-speed="25" title="25 simulated minutes per tick">×25</button>
+      </span>
       <span id="tb-clock" class="tb-clock">Day 1 · 06:00</span>
       <button data-action="reset" title="Return to the example scene">Reset</button>
     </div>
@@ -198,7 +202,7 @@
       <div class="about-step" id="about-step-2" hidden>
         <p class="step-label">Step 2 of 2 · How to use it</p>
         <div class="about-grid">
-          <section><h3>1 · Run time</h3><p><b>▶ Play</b>, <b>Step</b> (one minute) or <b>Fast ×10</b> in the bar at the bottom. A park day runs 6:00–22:00. <b>Reset</b> brings back the example.</p></section>
+          <section><h3>1 · Run time</h3><p><b>▶ Play</b>, <b>Step</b> (one minute), and speed <b>×1 / ×10 / ×25</b> in the bar at the bottom. A park day runs 6:00–22:00. <b>Reset</b> brings back the example.</p></section>
           <section><h3>2 · Look around</h3><p>Drag to turn, right-drag to move, scroll to zoom. <b>View</b> switches between overview, lakeside, <b>relief (3D)</b> and <b>night trails</b>. <b>Trees</b> hides the trees.</p></section>
           <section><h3>3 · Follow someone</h3><p><b>Click</b> a visitor, dog or robot: the right panel shows its goals, plan and cone of vision, above the park status, legend and event log. <b>Double-click</b> (or <b>Z</b>) flies down and follows it. <b>Esc</b> flies back.</p></section>
           <section><h3>4 · See what they know</h3><p><b>Perceive</b> shows the map visitors and robots have built from what they saw, and their landmarks. With someone selected, <b>K</b> shows only theirs.</p></section>
