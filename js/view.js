@@ -9,7 +9,7 @@ import { RULES } from './model.js';
 import { drawRobotMap, ROBOT_COLORS } from './monitor.js';
 import { KnowledgeLayer } from './knowledge.js';
 import { buildTerrain, drapeGeometry, terrainSheet } from './terrain.js';
-import { makeVisitor, poseVisitor, setShirt } from './figures.js';
+import { makeVisitor, poseVisitor, setShirt, makeDogFigure, poseDog } from './figures.js';
 
 // Ground height (display ft above the lake) under a model point. Every w()
 // placement stands on it, so heights passed to w() are above the ground.
@@ -1027,15 +1027,8 @@ export class View {
   makePerson(p) {
     return makeVisitor(p.id, this.mats.activity.walking);
   }
-  makeDog() {
-    const g = new THREE.Group();
-    const body = new THREE.Mesh(this.geo.dogBody, this.mats.dog); body.position.y = 1.0;
-    const head = new THREE.Mesh(this.geo.dogHead, this.mats.dog); head.position.set(1.15, 1.45, 0);
-    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.15, 0.15), this.mats.dog); tail.position.set(-1.2, 1.4, 0); tail.rotation.z = 0.6;
-    const legs = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.6, 0.6), this.mats.dog); legs.position.y = 0.3;
-    g.add(body, head, tail, legs);
-    g.userData.base = 1.15;
-    return g;
+  makeDog(dg) {
+    return makeDogFigure(dg.id);
   }
   makeBoat() {
     const s = new THREE.Shape();
@@ -1227,7 +1220,7 @@ export class View {
         if (trail.length > 45) trail.shift();
       }
     }, dt));
-    add(this.syncEntities(m.dogs, () => this.makeDog(), (dg, o, d) => {
+    add(this.syncEntities(m.dogs, (dg) => this.makeDog(dg), (dg, o, d) => {
       // Drawn walking beside its owner, facing the same way; the model's
       // own dog position (for poop, digging) is unchanged.
       const own = m.person(dg.ownerId);
@@ -1237,6 +1230,8 @@ export class View {
       const hd = o.userData.walkHd ?? 0, side = parseInt(dg.id.slice(1), 10) % 2 ? 1 : -1;
       const x = own.x - Math.sin(hd) * 3.4 * side - Math.cos(hd) * 0.6, y = own.y + Math.cos(hd) * 3.4 * side - Math.sin(hd) * 0.6;
       this.ease(o, w(x, y, topOf(own.location)), d, hd);
+      const tgt = o.userData.target;
+      poseDog(o, performance.now() / 1000, own.activity === 'walking' && !!tgt && o.position.distanceToSquared(tgt) > 0.04);
     }, dt));
     add(this.syncEntities(m.litter, (l) => {
       let o;

@@ -85,3 +85,70 @@ export function poseVisitor(o, activity, t, moving) {
 export function setShirt(o, mat) {
   for (const m of o.userData.shirts) m.material = mat;
 }
+
+// Dogs: a rounded body on four legs, head with snout and floppy or pointed
+// ears, and a tail. About 2 ft at the shoulder; faces +x. Coat and build
+// vary per dog. poseDog() trots the legs and wags the tail.
+const COATS = [
+  { body: '#8b5a2b', dark: '#5e3a1b' }, { body: '#d6b07a', dark: '#a9824f' }, { body: '#2b2724', dark: '#141210' },
+  { body: '#efe6d6', dark: '#b9ab94' }, { body: '#b8682e', dark: '#7d4219' }, { body: '#7c7f86', dark: '#4f5258' },
+];
+const D = {
+  body: new THREE.CapsuleGeometry(0.5, 1.5, 4, 10).rotateZ(Math.PI / 2),
+  chest: new THREE.SphereGeometry(0.58, 12, 10),
+  leg: new THREE.CylinderGeometry(0.15, 0.12, 1.15, 6).translate(0, -0.575, 0),
+  paw: new THREE.SphereGeometry(0.15, 6, 5).scale(1.3, 0.7, 1),
+  neck: new THREE.CylinderGeometry(0.28, 0.36, 0.7, 8),
+  head: new THREE.SphereGeometry(0.42, 12, 10),
+  snout: new THREE.CylinderGeometry(0.17, 0.22, 0.5, 8).rotateZ(Math.PI / 2),
+  nose: new THREE.SphereGeometry(0.09, 6, 5),
+  earFlop: new THREE.BoxGeometry(0.14, 0.5, 0.26).translate(0, -0.22, 0),
+  earUp: new THREE.ConeGeometry(0.15, 0.4, 4).translate(0, 0.18, 0),
+  tail: new THREE.CylinderGeometry(0.05, 0.1, 0.95, 6).translate(0, 0.47, 0),
+  collar: new THREE.TorusGeometry(0.33, 0.06, 6, 12),
+};
+export function makeDogFigure(id) {
+  const r = hash(id), coat = COATS[r % COATS.length];
+  const fur = lam(coat.body), dark = lam(coat.dark), nose = lam('#1a1412');
+  const collar = lam(['#c0392b', '#2563eb', '#16a34a', '#f59e0b'][(r >>> 4) % 4]);
+  const g = new THREE.Group();
+  const s = 0.85 + ((r >>> 8) % 4) * 0.1; // small to large
+  const root = new THREE.Group(); root.scale.setScalar(s); g.add(root);
+  const body = new THREE.Mesh(D.body, fur); body.position.y = 1.45;
+  const chest = new THREE.Mesh(D.chest, fur); chest.position.set(0.75, 1.55, 0);
+  const neck = new THREE.Mesh(D.neck, fur); neck.position.set(1.15, 2.0, 0); neck.rotation.z = -0.6;
+  const col = new THREE.Mesh(D.collar, collar); col.position.set(1.2, 2.05, 0); col.rotation.y = Math.PI / 2; col.rotation.x = 0.6;
+  const head = new THREE.Group(); head.position.set(1.45, 2.4, 0);
+  const skull = new THREE.Mesh(D.head, fur);
+  const snout = new THREE.Mesh(D.snout, dark); snout.position.set(0.42, -0.1, 0);
+  const tip = new THREE.Mesh(D.nose, nose); tip.position.set(0.68, -0.05, 0);
+  head.add(skull, snout, tip);
+  const floppy = (r >>> 12) % 2 === 0;
+  for (const side of [-1, 1]) {
+    const ear = new THREE.Mesh(floppy ? D.earFlop : D.earUp, dark);
+    ear.position.set(-0.08, floppy ? 0.25 : 0.32, side * 0.3);
+    ear.rotation.x = side * (floppy ? 0.25 : -0.2);
+    head.add(ear);
+  }
+  const legs = [];
+  for (const [x, z] of [[0.7, 0.28], [0.7, -0.28], [-0.75, 0.28], [-0.75, -0.28]]) {
+    const hip = new THREE.Group(); hip.position.set(x, 1.2, z);
+    const leg = new THREE.Mesh(D.leg, fur);
+    const paw = new THREE.Mesh(D.paw, dark); paw.position.set(0.05, -1.17, 0);
+    hip.add(leg, paw); legs.push(hip);
+  }
+  const tail = new THREE.Group(); tail.position.set(-1.2, 1.65, 0); tail.rotation.z = 0.9;
+  tail.add(new THREE.Mesh(D.tail, fur));
+  root.add(body, chest, neck, col, head, tail, ...legs);
+  for (const m of [body, chest, ...legs.map((l) => l.children[0])]) m.castShadow = true;
+  g.userData = { legs, tail, head, phase: (r % 628) / 100, base: 1 };
+  return g;
+}
+export function poseDog(o, t, moving) {
+  const { legs, tail, head, phase } = o.userData;
+  const a = moving ? Math.sin(t * 10 + phase) * 0.55 : 0;
+  // Diagonal pairs move together, as in a trot.
+  legs[0].rotation.z = a; legs[3].rotation.z = a; legs[1].rotation.z = -a; legs[2].rotation.z = -a;
+  tail.rotation.x = Math.sin(t * (moving ? 9 : 5) + phase) * 0.5;
+  head.rotation.z = moving ? Math.sin(t * 10 + phase) * 0.05 : Math.sin(t * 1.3 + phase) * 0.12;
+}
