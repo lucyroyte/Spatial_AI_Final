@@ -67,6 +67,19 @@
 
 
   <aside id="left-rail" class="rail left" aria-label="Add to the park and design it">
+    <section id="perceive-card" class="card" data-tone="know" hidden>
+      <div class="card-title">What do they know?</div>
+      <p class="pc-intro">Nobody here has the whole map. Pick what to paint over the park:</p>
+      <div class="pc-opts">
+        <button data-overlay="shared"><b>What visitors know</b><span>Every spot the visitors in the park have seen. Darker blue: most of them know it.</span></button>
+        <button data-overlay="fleet"><b>What the robots know</b><span>Everything the robot fleet has seen. Robots share their maps when they charge.</span></button>
+        <button data-overlay="agent"><b>One agent's map</b><span>Click a visitor or robot first. Shows only what they have seen, their landmarks and who they met.</span></button>
+        <button data-overlay="paths"><b>Where everyone walked</b><span>Every step by visitors and robots. Darker red: busier.</span></button>
+        <button data-overlay="landmarks"><b>Where landmarks are</b><span>Places, obstacles, problems and signposts agents chose to remember.</span></button>
+      </div>
+      <div id="pc-key" class="pc-key"></div>
+      <button class="pc-exit" data-overlay="off">← Back to Explore</button>
+    </section>
     <details class="card" data-tone="visitor" open>
       <summary>Add people</summary>
       <div class="btns">

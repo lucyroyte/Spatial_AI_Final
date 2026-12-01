@@ -269,7 +269,9 @@ function setOverlay(mode) {
   $('stage-perceive').classList.toggle('on', perceiving);
   $('stage-explore').setAttribute('aria-pressed', String(!perceiving));
   $('stage-perceive').setAttribute('aria-pressed', String(perceiving));
-  $('perceive-controls').hidden = !perceiving;
+  $('perceive-controls').hidden = true; // replaced by the panel on the left
+  $('perceive-card').hidden = !perceiving;
+  for (const b of document.querySelectorAll('#perceive-card [data-overlay]')) b.classList.toggle('on', b.dataset.overlay === mode);
   if (perceiving) lastPerception = mode;
   $('overlay').value = mode;
   $('overlay-key').innerHTML = {
@@ -280,6 +282,7 @@ function setOverlay(mode) {
     shared: 'How many of the visitors in the park know each spot. Darker blue: most of them.',
     off: '',
   }[mode] || '';
+  $('pc-key').innerHTML = mode === 'agent' ? $('overlay-key').innerHTML : '';
   if (mode === 'agent' && !(selected() && selected().mind)) toast('Select a person or robot to see what it knows.');
   renderInspector();
 }
@@ -402,6 +405,7 @@ $('scene-preset').addEventListener('change', (ev) => {
   view.setScenePreset(ev.target.value);
 });
 $('overlay').addEventListener('change', (ev) => setOverlay(ev.target.value));
+for (const b of document.querySelectorAll('#perceive-card [data-overlay]')) b.addEventListener('click', () => setOverlay(b.dataset.overlay));
 
 // ---------- robot center monitor ----------
 let monitorT = null;
