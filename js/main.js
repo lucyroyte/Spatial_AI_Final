@@ -356,9 +356,18 @@ $('insp-actions').addEventListener('click', (ev) => { const b = ev.target.closes
 function setAbout(open) {
   $('about').hidden = !open;
   $('btn-about').classList.toggle('on', open);
+  if (open) aboutStep(1);
 }
 $('about-close').addEventListener('click', () => setAbout(false));
 $('about-start').addEventListener('click', () => setAbout(false));
+// Two steps: what this is, then how to use it.
+function aboutStep(n) {
+  $('about-step-1').hidden = n !== 1; $('about-step-2').hidden = n !== 2;
+  $('about-back').hidden = n !== 2; $('about-start').hidden = n !== 2; $('about-next').hidden = n !== 1;
+  $('about').scrollTop = 0;
+}
+$('about-next').addEventListener('click', () => aboutStep(2));
+$('about-back').addEventListener('click', () => aboutStep(1));
 // Everyone starts with the how-to; close it to start.
 setAbout(true);
 const designer = setupDesigner({
