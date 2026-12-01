@@ -66,25 +66,32 @@
     <details class="card" data-tone="visitor" open>
       <summary>Add people</summary>
       <div class="btns">
-          <button data-action="addVisitors" title="25 more visitors come in at the park entrances. Each one only knows where it came in.">Add 25 visitors</button>
-          <button data-action="addPerson" title="Place a new walking person on a random path">Add person</button>
-          <button data-action="removePerson" data-needs="person" title="Remove the selected person and their dog">Remove person</button>
-          <button data-action="addDog" data-needs="person" title="Give the selected person a dog">Add dog</button>
-          <button data-action="changeActivity" data-needs="person" title="Cycle walking, standing, sitting">Change activity</button>
-          <button data-action="goBoating" data-needs="person" title="Send the selected person to the boat landing">Go boating</button>
-          <button data-action="dropLitter" data-needs="person" title="Drop litter near the selected person">Drop litter</button>
-        
+        <button data-action="addVisitors" title="25 more visitors come in at the park entrances. Each one only knows where it came in.">Add 25 visitors</button>
+        <button data-action="addPerson" title="Place a new walking person on a random path">Add person</button>
+      </div>
+      <p class="needs-label" data-for="person">Click a person on the map to:</p>
+      <div class="btns needs">
+        <button data-action="addDog" data-needs="person" title="Give the selected person a dog">Add dog</button>
+        <button data-action="changeActivity" data-needs="person" title="Cycle walking, standing, sitting">Change activity</button>
+        <button data-action="goBoating" data-needs="person" title="Send the selected person to the boat landing">Go boating</button>
+        <button data-action="dropLitter" data-needs="person" title="Drop litter near the selected person">Drop litter</button>
+        <button data-action="removePerson" data-needs="person" title="Remove the selected person and their dog">Remove person</button>
       </div>
     </details>
     <details class="card" data-tone="park" open>
       <summary>Change the park</summary>
       <div class="btns">
-          <button data-action="breakFence" data-needs="fence" title="Break the selected fence segment">Break fence</button>
-          <button data-action="mowLawn" data-needs="lawn" title="Send the nearest idle mower to the selected lawn">Mow lawn</button>
-          <button data-action="reseedLawn" data-needs="lawn" title="Send the nearest idle mower to reseed the selected lawn">Reseed lawn</button>
-          <button data-action="toggleLawn" data-needs="lawn" title="Open or close the selected lawn">Open/close lawn</button>
-        
         <button data-action="rain" id="btn-rain" title="Cycle rain: none, light, heavy">Rain: none</button>
+      </div>
+      <p class="needs-label" data-for="lawn">Click a lawn on the map to:</p>
+      <div class="btns needs">
+        <button data-action="mowLawn" data-needs="lawn" title="Send the nearest idle mower to the selected lawn">Mow lawn</button>
+        <button data-action="reseedLawn" data-needs="lawn" title="Send the nearest idle mower to reseed the selected lawn">Reseed lawn</button>
+        <button data-action="toggleLawn" data-needs="lawn" title="Open or close the selected lawn">Open/close lawn</button>
+      </div>
+      <p class="needs-label" data-for="fence">Click a fence in the Ramble to:</p>
+      <div class="btns needs">
+        <button data-action="breakFence" data-needs="fence" title="Break the selected fence segment">Break fence</button>
       </div>
     </details>
     <details class="card" data-tone="robot" open>
@@ -104,7 +111,6 @@
         <a class="tb-link" href="economics.html" title="The same park kept up by a human crew and by robots, side by side">Robots vs. people →</a>
       </div>
     </details>
-    <p class="muted rail-note">Grey buttons act on what you selected: pick a person, lawn or fence first.</p>
   </aside>
 
   <aside id="right-rail" class="rail right" aria-label="Selection, park status and legend">

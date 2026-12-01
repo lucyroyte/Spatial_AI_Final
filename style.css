@@ -415,3 +415,8 @@ body:has(.sheet:not([hidden]))::before { content: ''; position: fixed; inset: 0;
 .sheet { background: #fffdf8; }
 .about-grid section { background: #ffffff; border-top: 3px solid var(--tone, #3c4f3f); }
 .about-grid section h3 { color: var(--tone, var(--accent)); }
+.needs-label { margin: 10px 0 0; font-size: 11.5px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.needs-label::before { content: '☝'; font-size: 12px; }
+.needs-label.ready { color: var(--tone); font-weight: 650; }
+.needs-label.ready::before { content: '●'; font-size: 9px; }
+.card .btns.needs { margin-top: 5px; }

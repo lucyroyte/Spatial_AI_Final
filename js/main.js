@@ -286,6 +286,13 @@ function setOverlay(mode) {
 function updateButtons() {
   const e = selected();
   for (const b of document.querySelectorAll('[data-needs]')) b.disabled = !e || e.kind !== b.dataset.needs;
+  // Say what the grey buttons are waiting for, or whom they act on now.
+  const ask = { person: 'Click a person on the map to:', lawn: 'Click a lawn on the map to:', fence: 'Click a fence in the Ramble to:' };
+  for (const l of document.querySelectorAll('.needs-label')) {
+    const on = e && e.kind === l.dataset.for;
+    l.classList.toggle('ready', !!on);
+    l.textContent = on ? `For ${e.name || e.id}:` : ask[l.dataset.for];
+  }
 }
 
 // ---------- actions ----------
