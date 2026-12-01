@@ -144,22 +144,39 @@
       </details>
     </section>
     <details id="legend" class="card" open>
-        <summary>Legend</summary>
-        <ul>
-          <li><b>Visitors</b></li>
-          <li><i class="dot walking"></i>Walking <i class="dot standing"></i>Standing</li>
-          <li><i class="dot sitting"></i>Sitting <i class="dot boating"></i>Boating</li>
-          <li><b>Robots</b></li>
-          <li><i class="sw mower"></i>Mower <i class="sw steward"></i>Steward <i class="sw skimmer"></i>Skimmer</li>
-          <li><i class="ramp grass"></i>Grass 2″ → 20″</li>
-          <li><i class="ramp weeds"></i>Understory: leaves → weeds</li>
-          <li><i class="sw water"></i>Standing water (deeper = darker)</li>
-          <li><i class="sw broken"></i>Broken fence &nbsp;<i class="dot litter"></i>Litter</li>
-          <li><i class="dot poop"></i>Dog poop &nbsp;<i class="dot hole"></i>Hole dug by a dog</li>
-          <li><i class="sw battery"></i>Robot battery &nbsp;<i class="sw pad"></i>Robot center</li>
-          <li class="muted">Lines show each robot's target.</li>
-          <li class="muted">Select a person or robot to see its cone of vision; press K for what it knows.</li>
-        </ul>
+      <summary>Legend</summary>
+      <h4>Visitors <span>shirt colour = what they're doing</span></h4>
+      <div class="lg-figs">
+        <figure><img data-thumb="person:walking" alt=""><figcaption>Walking</figcaption></figure>
+        <figure><img data-thumb="person:standing" alt=""><figcaption>Standing</figcaption></figure>
+        <figure><img data-thumb="person:sitting" alt=""><figcaption>Sitting</figcaption></figure>
+        <figure><img data-thumb="dog" alt=""><figcaption>Dog</figcaption></figure>
+      </div>
+      <h4>Robots</h4>
+      <div class="lg-figs">
+        <figure><img data-thumb="mower" alt=""><figcaption>Mower</figcaption></figure>
+        <figure><img data-thumb="steward" alt=""><figcaption>Steward</figcaption></figure>
+        <figure><img data-thumb="skimmer" alt=""><figcaption>Skimmer</figcaption></figure>
+      </div>
+      <ul class="lg-list">
+        <li><i class="sw battery"></i>Battery, over a selected robot</li>
+        <li><i class="sw pad"></i>Robot center (click it for the monitor)</li>
+        <li><i class="sw line"></i>Line to the robot's next job</li>
+      </ul>
+      <h4>Ground</h4>
+      <ul class="lg-list">
+        <li><i class="ramp grass"></i>Lawn: short 2″ → long 20″</li>
+        <li><i class="ramp weeds"></i>Woods floor: leaves → weeds</li>
+        <li><i class="sw water"></i>Standing water after rain</li>
+      </ul>
+      <h4>Problems to fix</h4>
+      <ul class="lg-list two">
+        <li><i class="dot litter"></i>Litter</li>
+        <li><i class="dot poop"></i>Dog poop</li>
+        <li><i class="dot hole"></i>Hole dug by a dog</li>
+        <li><i class="sw broken"></i>Broken fence</li>
+      </ul>
+      <p class="lg-tip">Select someone to see their cone of vision; press <b>K</b> for the map they have built.</p>
     </details>
       <details id="log-wrap" class="card">
         <summary>Event log</summary>

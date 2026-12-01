@@ -444,3 +444,18 @@ body:has(.sheet:not([hidden]))::before { content: ''; position: fixed; inset: 0;
 .tile b { font-size: 12px; }
 .tile small { font-size: 9.5px; color: var(--muted); text-align: center; line-height: 1.2; white-space: normal; }
 .tile { min-width: 0; }
+
+/* Legend: grouped, with pictures of the figures. */
+#legend h4 { margin: 10px 0 4px; font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: var(--tone); display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+#legend h4 span { text-transform: none; letter-spacing: 0; font-weight: 400; color: var(--muted); font-size: 10.5px; }
+#legend summary + h4 { margin-top: 6px; }
+.lg-figs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.lg-figs figure { margin: 0; display: flex; flex-direction: column; align-items: center; background: #f6f7f4; border-radius: 8px; padding: 3px 2px 4px; }
+.lg-figs img { width: 46px; height: 46px; object-fit: contain; }
+.lg-figs figcaption { font-size: 10.5px; }
+#legend .lg-list { list-style: none; margin: 2px 0 0; padding: 0; display: grid; gap: 2px; font-size: 12px; }
+#legend .lg-list.two { grid-template-columns: 1fr 1fr; }
+#legend .lg-list li { display: flex; align-items: center; gap: 6px; padding: 1px 0; }
+#legend .lg-list i { flex: none; }
+.sw.line { width: 18px; height: 0; border-top: 2px dashed var(--mower); border-radius: 0; background: none; }
+.lg-tip { margin: 10px 0 0; padding-top: 8px; border-top: 1px solid var(--border); font-size: 11px; color: var(--muted); }

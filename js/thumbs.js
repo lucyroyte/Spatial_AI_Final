@@ -1,7 +1,7 @@
 // Small pictures of the 3D figures for buttons, rendered once at start-up
 // with their own tiny renderer so they always match the park.
 import * as THREE from 'three';
-import { makeRobotFigure } from './figures.js';
+import { makeRobotFigure, makeVisitor, poseVisitor, makeDogFigure } from './figures.js';
 import { COLORS } from './view.js';
 
 export function renderThumbs() {
@@ -16,12 +16,20 @@ export function renderThumbs() {
     const s = new THREE.Scene();
     s.add(new THREE.HemisphereLight('#ffffff', '#8a9a7a', 1.8));
     const sun = new THREE.DirectionalLight('#fff4e0', 2.2); sun.position.set(6, 10, 8); s.add(sun);
-    const o = makeRobotFigure(kind, COLORS[kind]);
+    let o;
+    if (kind.startsWith('person:')) {
+      const act = kind.split(':')[1];
+      o = makeVisitor('P' + act.length * 7, new THREE.MeshLambertMaterial({ color: COLORS[act] }));
+      poseVisitor(o, act, 0.22, act === 'walking');
+    } else if (kind === 'dog') o = makeDogFigure('D1');
+    else o = makeRobotFigure(kind, COLORS[kind]);
     o.rotation.y = -0.65;
     s.add(o);
-    const box = new THREE.Box3().setFromObject(o), c = box.getCenter(new THREE.Vector3()), d = box.getSize(new THREE.Vector3()).length();
-    cam.position.set(c.x + d * 0.55, c.y + d * 0.5, c.z + d * 0.85);
-    cam.lookAt(c);
+    // Frame the whole figure: fit its bounding sphere in the view.
+    const sph = new THREE.Box3().setFromObject(o).getBoundingSphere(new THREE.Sphere());
+    const dist = sph.radius / Math.sin((cam.fov * Math.PI) / 360) * 0.72;
+    cam.position.copy(sph.center).add(new THREE.Vector3(0.5, 0.42, 0.76).normalize().multiplyScalar(dist));
+    cam.lookAt(sph.center);
     r.render(s, cam);
     img.src = r.domElement.toDataURL('image/png');
   }
