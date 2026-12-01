@@ -220,7 +220,7 @@ function renderStatus() {
   $('st-step').textContent = $('tb-clock').textContent = `Day ${model.day.number} · ${model.clock()}`;
   $('st-duck').textContent = `Duckweed ${fmt(model.duckweedCover(), 0)}%`;
   $('st-weed').textContent = `Weeds ${fmt(model.woods.weedCover, 0)}%`;
-  $('btn-rain').textContent = `Rain: ${rain}`;
+  for (const b of document.querySelectorAll('[data-action="setRain"]')) b.classList.toggle('on', b.dataset.rain === model.weather.rainIntensity);
   renderGoal();
   renderVisitors();
 }
@@ -323,6 +323,11 @@ function run(action, btn) {
     case 'addSkimmer': res = model.addRobotAction('skimmer'); break;
     case 'addVisitors': res = model.addVisitors(25); break;
     case 'rain': res = model.cycleRain(); break;
+    case 'setRain': {
+      let n = 0;
+      while (model.weather.rainIntensity !== btn.dataset.rain && n++ < 3) res = model.cycleRain();
+      break;
+    }
     case 'advance': advance(); break;
     case 'play':
       if (playing) { clearInterval(playing); playing = null; }

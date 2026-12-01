@@ -459,3 +459,9 @@ body:has(.sheet:not([hidden]))::before { content: ''; position: fixed; inset: 0;
 #legend .lg-list i { flex: none; }
 .sw.line { width: 18px; height: 0; border-top: 2px dashed var(--mower); border-radius: 0; background: none; }
 .lg-tip { margin: 10px 0 0; padding-top: 8px; border-top: 1px solid var(--border); font-size: 11px; color: var(--muted); }
+
+.card .tiles.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.weather { display: flex; align-items: center; gap: 0; margin-top: 8px; border: 1px solid var(--border); border-radius: 9px; overflow: hidden; }
+.weather span { font-size: 11px; color: var(--muted); padding: 0 8px; }
+.weather button { flex: 1; border: 0; border-left: 1px solid var(--border); border-radius: 0; padding: 6px 4px; font-size: 12px; background: #fff; }
+.weather button.on { background: var(--tone); color: #fff; }

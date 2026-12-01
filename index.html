@@ -69,9 +69,9 @@
   <aside id="left-rail" class="rail left" aria-label="Add to the park and design it">
     <details class="card" data-tone="visitor" open>
       <summary>Add people</summary>
-      <div class="btns">
-        <button data-action="addVisitors" title="25 more visitors come in at the park entrances. Each one only knows where it came in.">Add 25 visitors</button>
-        <button data-action="addPerson" title="Place a new walking person on a random path">Add person</button>
+      <div class="tiles two">
+        <button data-action="addVisitors" class="tile" title="25 more visitors come in at the park entrances. Each one only knows where it came in."><img data-thumb="crowd" alt=""><b>25 visitors</b><small>come in at the gates</small></button>
+        <button data-action="addPerson" class="tile" title="Place a new walking person on a random path"><img data-thumb="person:walking" alt=""><b>One visitor</b><small>on a random path</small></button>
       </div>
       <p class="needs-label" data-for="person">Click a person on the map to:</p>
       <div class="btns needs">
@@ -84,8 +84,11 @@
     </details>
     <details class="card" data-tone="park" open>
       <summary>Change the park</summary>
-      <div class="btns">
-        <button data-action="rain" id="btn-rain" title="Cycle rain: none, light, heavy">Rain: none</button>
+      <div class="weather" role="group" aria-label="Rain">
+        <span>Weather</span>
+        <button data-action="setRain" data-rain="none" class="on" title="No rain">☀ Dry</button>
+        <button data-action="setRain" data-rain="light" title="Light rain: low lawns get wet">🌦 Light</button>
+        <button data-action="setRain" data-rain="heavy" title="Heavy rain: low lawns flood and close">🌧 Heavy</button>
       </div>
       <p class="needs-label" data-for="lawn">Click a lawn on the map to:</p>
       <div class="btns needs">

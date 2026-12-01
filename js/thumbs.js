@@ -17,7 +17,17 @@ export function renderThumbs() {
     s.add(new THREE.HemisphereLight('#ffffff', '#8a9a7a', 1.8));
     const sun = new THREE.DirectionalLight('#fff4e0', 2.2); sun.position.set(6, 10, 8); s.add(sun);
     let o;
-    if (kind.startsWith('person:')) {
+    if (kind === 'crowd') {
+      o = new THREE.Group();
+      const acts = ['walking', 'standing', 'walking'];
+      acts.forEach((a, i) => {
+        const f = makeVisitor('C' + (i * 13 + 2), new THREE.MeshLambertMaterial({ color: COLORS[a] }));
+        poseVisitor(f, a, i * 0.5, a === 'walking');
+        f.position.set(i === 1 ? 1.6 : 0, 0, (i - 1) * 1.7);
+        f.rotation.y = 0.25 * (i - 1);
+        o.add(f);
+      });
+    } else if (kind.startsWith('person:')) {
       const act = kind.split(':')[1];
       o = makeVisitor('P' + act.length * 7, new THREE.MeshLambertMaterial({ color: COLORS[act] }));
       poseVisitor(o, act, 0.22, act === 'walking');
