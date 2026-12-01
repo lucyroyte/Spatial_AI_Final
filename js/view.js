@@ -9,7 +9,7 @@ import { RULES } from './model.js';
 import { drawRobotMap, ROBOT_COLORS } from './monitor.js';
 import { KnowledgeLayer } from './knowledge.js';
 import { buildTerrain, drapeGeometry, terrainSheet } from './terrain.js';
-import { makeVisitor, poseVisitor, setShirt, makeDogFigure, poseDog } from './figures.js';
+import { makeVisitor, poseVisitor, setShirt, makeDogFigure, poseDog, makeRobotFigure, poseRobot } from './figures.js';
 
 // Ground height (display ft above the lake) under a model point. Every w()
 // placement stands on it, so heights passed to w() are above the ground.
@@ -1046,30 +1046,10 @@ export class View {
     return g;
   }
   makeRobot(kind) {
-    const g = new THREE.Group();
-    const lam = (c) => new THREE.MeshLambertMaterial({ color: c });
-    if (kind === 'mower') {
-      const body = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.4, 2.6), lam(COLORS.mower)); body.position.y = 1.1;
-      const top = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.8, 1.8), lam('#7c2d12')); top.position.set(-0.4, 2.2, 0);
-      g.add(body, top);
-      const wheel = new THREE.CylinderGeometry(0.6, 0.6, 0.4, 12);
-      for (const [x, z] of [[-1.2, 1.4], [1.2, 1.4], [-1.2, -1.4], [1.2, -1.4]]) { const wh = new THREE.Mesh(wheel, lam('#111827')); wh.rotation.x = Math.PI / 2; wh.position.set(x, 0.6, z); g.add(wh); }
-    } else if (kind === 'steward') {
-      const body = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.3, 2.6, 16), lam(COLORS.steward)); body.position.y = 1.3;
-      const dome = new THREE.Mesh(new THREE.SphereGeometry(1.1, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), lam('#99f6e4')); dome.position.y = 2.6;
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(2, 0.3, 0.3), lam('#334155')); arm.position.set(1.3, 1.8, 0); arm.rotation.z = -0.5;
-      g.add(body, dome, arm);
-    } else {
-      const pont = new THREE.CylinderGeometry(0.5, 0.5, 4.4, 10);
-      for (const z of [-1.3, 1.3]) { const p = new THREE.Mesh(pont, lam(COLORS.skimmer)); p.rotation.z = Math.PI / 2; p.position.set(0, 0.4, z); g.add(p); }
-      const deck = new THREE.Mesh(new THREE.BoxGeometry(3, 0.3, 3), lam('#1f2937')); deck.position.y = 0.9;
-      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 2, 6), lam('#1f2937')); mast.position.y = 1.9;
-      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.35, 8, 6), new THREE.MeshBasicMaterial({ color: '#fde047' })); lamp.position.y = 3;
-      g.add(deck, mast, lamp);
-    }
+    const g = makeRobotFigure(kind, COLORS[kind]);
     // Battery bar above the robot: green to red.
     const bar = new THREE.Mesh(this.geo.battery, new THREE.MeshBasicMaterial({ color: '#22c55e' }));
-    bar.position.y = 4.2;
+    bar.position.y = { mower: 2.6, steward: 4.1, skimmer: 3.2 }[kind] ?? 4.2;
     g.add(bar);
     g.userData.battery = bar;
     g.userData.base = 1.1;
@@ -1266,6 +1246,7 @@ export class View {
         bar.material.color.setHSL((r.battery / 100) * 0.33, 0.8, 0.45);
         bar.rotation.y = -o.rotation.y;
         bar.visible = selection?.id === r.id || this.showTrails;
+        poseRobot(o, performance.now() / 1000, moved, d);
       }, dt));
     }
     for (const [id, o] of this.meshes) if (!alive.has(id)) { this.scene.remove(o); this.meshes.delete(id); }
