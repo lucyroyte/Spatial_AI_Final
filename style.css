@@ -435,3 +435,12 @@ body:has(.sheet:not([hidden]))::before { content: ''; position: fixed; inset: 0;
 .map-cta:hover { background: #285b41; }
 .map-cta .pulse { position: absolute; left: 9px; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: #7cf29a; box-shadow: 0 0 0 0 rgba(124,242,154,.7); animation: cta-pulse 1.6s infinite; }
 @keyframes cta-pulse { 70% { box-shadow: 0 0 0 8px rgba(124,242,154,0); } 100% { box-shadow: 0 0 0 0 rgba(124,242,154,0); } }
+
+.card .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+.tile { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 4px 7px; border-radius: 10px;
+  background: var(--tint); border: 1px solid color-mix(in srgb, var(--tone) 28%, transparent); color: var(--text); cursor: pointer; }
+.tile:hover { background: color-mix(in srgb, var(--tone) 16%, white); transform: translateY(-1px); }
+.tile img { width: 64px; height: 64px; object-fit: contain; }
+.tile b { font-size: 12px; }
+.tile small { font-size: 9.5px; color: var(--muted); text-align: center; line-height: 1.2; white-space: normal; }
+.tile { min-width: 0; }

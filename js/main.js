@@ -5,6 +5,7 @@ import { loadLayout } from './layout.js';
 import { drawRobotMap, ROBOT_COLORS, batteryColor } from './monitor.js';
 import { OVERLAYS, LANDMARK_COLORS } from './knowledge.js';
 import { setupDesigner } from './designer-ui.js';
+import { renderThumbs } from './thumbs.js';
 
 const $ = (id) => document.getElementById(id);
 let layout;
@@ -529,3 +530,5 @@ function openCenter() {
 }
 let centerTrip = false;
 window.addEventListener('open-monitor', openCenter);
+
+renderThumbs();
