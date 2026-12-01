@@ -113,7 +113,6 @@
       <summary>Design and compare</summary>
       <div class="btns col">
         <button data-action="evolve" title="Compare two layouts side by side, or evolve them automatically">Evolve layouts</button>
-        <button data-action="compare" title="Run the park with two or three robot budgets and compare cost and results">Compare budgets</button>
         <a class="tb-link" href="economics.html" title="The same park kept up by a human crew and by robots, side by side">Robots vs. people →</a>
       </div>
     </details>
@@ -227,7 +226,7 @@
           <section><h3>4 · See what they know</h3><p><b>Perceive</b> shows the map visitors and robots have built from what they saw, and their landmarks. With someone selected, <b>K</b> shows only theirs.</p></section>
           <section><h3>5 · Watch the robots</h3><p><b>Monitor</b> (or <b>M</b>) opens the robot center: every robot, its job and battery. <b>Auto</b> lets the controller buy and send robots within the <b>$ budget</b>.</p></section>
           <section><h3>6 · Change the park</h3><p>The <b>left panel</b> adds visitors, dogs, litter and robots, breaks a fence, mows or closes a lawn, and turns on <b>rain</b> (it floods low lawns). Grey buttons need a person, lawn or fence selected.</p></section>
-          <section class="wide"><h3>7 · Design environments</h3><p><b>Evolve</b> (top bar, or <b>Evolve layouts</b> on the left) is the designer. <b>Choose side by side</b> runs two variations of the park and you keep one, then two more grow from it. <b>Evolve automatically</b> does that for as many epochs as you like and keeps the best score. <b>Compare budgets</b> runs the same park with, say, $150k and $300k of robots. <b>Open in park</b> loads any result here so you can watch it.</p></section>
+          <section class="wide"><h3>7 · Design environments</h3><p><b>Evolve</b> (top bar, or <b>Evolve layouts</b> on the left) is the designer. <b>Choose side by side</b> runs two variations of the park and you keep one, then two more grow from it. <b>Evolve automatically</b> does that for as many epochs as you like and keeps the best score. <b>Open in park</b> loads any result here so you can watch it.</p></section>
           <section class="wide"><h3>8 · Robots vs. people</h3><p><b>Robots vs. people</b> at the bottom of the left panel opens a second page. It runs the same park for three weeks with a human crew and with the robot fleet side by side, and compares cost, energy, carbon and how presentable the park stays.</p></section>
         </div>
       </div>
@@ -255,7 +254,6 @@
       <div class="des-tabs" role="tablist">
         <button data-tab="manual" class="on" role="tab">Choose side by side</button>
         <button data-tab="auto" role="tab">Evolve automatically</button>
-        <button data-tab="budget" role="tab">Compare budgets</button>
       </div>
       <div id="des-manual">
         <p id="des-man-note" class="muted"></p>
@@ -271,19 +269,6 @@
             <p class="muted small">Line: the kept environment's score. Yellow: the parent. Grey: its two variations.</p>
             <ul id="des-epochs-list"></ul></div>
         </div>
-      </div>
-      <div id="des-budget" hidden>
-        <p class="muted">The same example park, the same visitors and the same weather, run once for each robot budget. Only the money changes, so the difference shows what the extra robots buy. The robot controller buys robots until the budget runs out.</p>
-        <div class="des-row">
-          <label>A $<input id="cmp-a" type="number" min="0" max="600" step="10" value="150">k</label>
-          <label>B $<input id="cmp-b" type="number" min="0" max="600" step="10" value="300">k</label>
-          <label>C $<input id="cmp-c" type="number" min="0" max="600" step="10" placeholder="none">k</label>
-          <label>for <select id="cmp-steps"><option value="960" selected>a full day</option><option value="480">8 hours</option><option value="240">4 hours</option></select></label>
-          <button id="cmp-run" class="primary">Run the comparison</button>
-          <span id="cmp-progress" class="muted"></span>
-        </div>
-        <div id="cmp-summary"></div>
-        <div class="des-pair" id="cmp-cards"></div>
       </div>
       <h3>How we got here</h3>
       <ol id="des-lineage"></ol>

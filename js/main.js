@@ -342,7 +342,6 @@ function run(action, btn) {
       break;
     case 'auto': res = model.toggleAuto(); break;
     case 'monitor': setMonitor($('monitor').hidden); break;
-    case 'compare': designer.open(true, 'budget'); break;
     case 'evolve': designer.open(true, 'manual'); break;
     case 'about': setAbout($('about').hidden); break;
     case 'trees': view.setTreesVisible(!view.trees.visible); $('btn-trees').classList.toggle('on', view.trees.visible); break;
