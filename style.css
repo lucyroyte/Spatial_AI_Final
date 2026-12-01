@@ -593,3 +593,10 @@ h1, h2, h3, #legend h4, .about-grid h3, .cams-side h3, #designer h3, .des-card h
 
 /* Fraunces, soft and slightly rounded, for every title. */
 .brand strong, h1, h2, h3, h4, .card-title, .card > summary, .t-label { font-variation-settings: "SOFT" 100, "opsz" 36; }
+/* Buttons and option labels keep the UI font (DM Sans, bold); only titles use Fraunces. */
+.who-switch button, .pc-opts button b, .tile b, .mon-side th, .live-grid b, .map-cta b {
+  font-family: "DM Sans", system-ui, sans-serif; font-weight: 650; font-variation-settings: normal; letter-spacing: 0;
+}
+.who-switch button, .pc-opts button b { font-size: 13.5px; }
+.tile b { font-size: 13px; }
+.live-grid b { font-size: 21px; font-weight: 700; }
