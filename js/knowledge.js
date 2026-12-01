@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { K } from './mind.js';
+import { pointInPolygon } from './geometry.js';
 
 // Ground height (display ft) under a model point; the view passes its terrain in.
 let ground = () => 0;
@@ -42,6 +43,14 @@ export class KnowledgeLayer {
     const L = model.layout, fm = model.fleet.mind;
     this.cols = fm.cols; this.rows = fm.rows;
     this.data = new Uint8Array(this.cols * this.rows * 4);
+    // Cells outside the park outline stay clear, so the overlay keeps the
+    // park's shape instead of filling its bounding rectangle.
+    const outlines = L.other.park.map(([outer]) => outer);
+    this.inPark = new Uint8Array(this.cols * this.rows);
+    for (let r = 0; r < this.rows; r++) for (let c = 0; c < this.cols; c++) {
+      const pt = { x: L.x0 + (c + 0.5) * L.cell * 2, y: L.y0 + (r + 0.5) * L.cell * 2 };
+      this.inPark[r * this.cols + c] = outlines.some((o) => pointInPolygon(pt, o)) ? 1 : 0;
+    }
     this.tex = new THREE.DataTexture(this.data, this.cols, this.rows, THREE.RGBAFormat);
     this.tex.colorSpace = THREE.SRGBColorSpace;
     this.tex.magFilter = THREE.LinearFilter;
@@ -150,7 +159,7 @@ export class KnowledgeLayer {
         const now = m.time;
         for (let k = 0; k < n; k++) {
           const v = mind.seen[k], o = k * 4;
-          if (v === K.UNKNOWN) { d[o] = 24; d[o + 1] = 30; d[o + 2] = 42; d[o + 3] = 175; continue; }
+          if (v === K.UNKNOWN) { d[o] = 52; d[o + 1] = 60; d[o + 2] = 70; d[o + 3] = 125; continue; }
           const fresh = now - mind.seenAt[k] <= 1;
           if (v === K.BLOCKED) { d[o] = 220; d[o + 1] = 60; d[o + 2] = 60; d[o + 3] = 150; } else if (v === K.WATER) { d[o] = 60; d[o + 1] = 130; d[o + 2] = 235; d[o + 3] = 90; } else { d[o] = 255; d[o + 1] = 255; d[o + 2] = 255; d[o + 3] = 18; }
           if (fresh && this.mode === 'agent') { d[o] = 255; d[o + 1] = 230; d[o + 2] = 90; d[o + 3] = 120; }
@@ -178,6 +187,7 @@ export class KnowledgeLayer {
         d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 120 + Math.sqrt(t) * 135;
       }
     } else show = false;
+    for (let k = 0; k < n; k++) if (!this.inPark[k]) d[k * 4 + 3] = 0;
     this.plane.visible = show;
     this.tex.needsUpdate = true;
   }
