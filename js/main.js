@@ -519,3 +519,5 @@ $('btn-right-rail').addEventListener('click', () => toggleRail('right'));
 window.addEventListener('resize', railInsets);
 railInsets();
 view.fitCamera();
+
+window.addEventListener('open-monitor', () => setMonitor(true));

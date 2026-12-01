@@ -341,7 +341,7 @@ export class View {
     o.position.copy(pos);
     this.scene.add(o);
     // Status badges outrank place names, and small labels give way to both.
-    const priority = cls.includes('badge') ? 3 : cls.includes('small') ? 1 : 2;
+    const priority = cls.includes('cta') ? 4 : cls.includes('badge') ? 3 : cls.includes('small') ? 1 : 2;
     (this.mapLabels ||= []).push({ o, el, priority });
     return o;
   }
@@ -501,7 +501,13 @@ export class View {
     for (const r of [...L.lawns, L.woods, L.lake]) if (isNamed(r.name)) this.label(r.name, w(r.anchor.x, r.anchor.y, 3));
     this.label('Maintenance gate', w(L.gate.position.x, L.gate.position.y, 8), 'map-label small');
     this.label('Boat landing', w(lp.pathPoint.x, lp.pathPoint.y - 12, 3), 'map-label small');
-    this.label('Robot center', w(this.buildingPos.x, this.buildingPos.y, 26), 'map-label small');
+    // The robot center's monitor matters, so it gets a callout you can click.
+    const cta = this.label('', w(this.buildingPos.x, this.buildingPos.y, 26), 'map-cta');
+    cta.element.innerHTML = '<span class="pulse"></span><b>Robot Center</b><span>Click to open the monitor</span>';
+    cta.element.title = 'Open the Cherry Hill Robot Center monitor (M)';
+    cta.center.set(0.5, 1.15); // the arrow points down at the building
+    cta.element.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+    cta.element.addEventListener('click', (ev) => { ev.stopPropagation(); window.dispatchEvent(new CustomEvent('open-monitor')); });
     this.label('Skimmer dock', w(c.dock.x, c.dock.y - 16, 3), 'map-label small');
   }
 
