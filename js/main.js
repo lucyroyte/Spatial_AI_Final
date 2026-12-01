@@ -6,6 +6,7 @@ import { drawRobotMap, ROBOT_COLORS, batteryColor } from './monitor.js';
 import { OVERLAYS, LANDMARK_COLORS } from './knowledge.js';
 import { setupDesigner } from './designer-ui.js';
 import { renderThumbs } from './thumbs.js';
+import { trialEnvs, withSigns } from './econ-plan.js';
 
 const $ = (id) => document.getElementById(id);
 let layout;
@@ -560,3 +561,43 @@ $('rvp-close').addEventListener('click', () => setRvp(false));
 $('stage-explore').addEventListener('click', () => setRvp(false));
 $('stage-perceive').addEventListener('click', () => setRvp(false));
 $('btn-design').addEventListener('click', () => setRvp(false));
+
+// "Watch in 3D": add a button under each side of the comparison (inside the
+// frame, without changing that page) that loads the same trial here: the
+// same seed, week of weather, visitors and robot budget, with a human crew
+// or the robot fleet.
+function addWatchButtons() {
+  const doc = $('rvp-frame').contentDocument;
+  if (!doc || doc.getElementById('w3d-style')) return;
+  const st = doc.createElement('style'); st.id = 'w3d-style';
+  st.textContent = `.w3d { margin: 8px 0 0; display: inline-flex; align-items: center; gap: 6px; font: 600 13px system-ui, sans-serif;
+    padding: 7px 12px; border-radius: 9px; cursor: pointer; color: #fff; border: 0; }
+    #side-humans .w3d { background: var(--humans); } #side-robots .w3d { background: var(--robots); }
+    .w3d:hover { filter: brightness(1.08); }`;
+  doc.head.appendChild(st);
+  for (const side of ['humans', 'robots']) {
+    const fig = doc.getElementById(`side-${side}`);
+    if (!fig) continue;
+    const b = doc.createElement('button');
+    b.className = 'w3d';
+    b.innerHTML = `Watch the ${side === 'humans' ? 'human crew' : 'robot fleet'} in 3D →`;
+    b.title = 'Load this trial into the 3D park';
+    b.addEventListener('click', () => watchTrial(doc, side));
+    fig.appendChild(b);
+  }
+}
+function watchTrial(doc, workforce) {
+  const trial = Number(doc.querySelector('#trial-tabs [aria-selected="true"]')?.dataset.trial || 1);
+  const num = (id, d) => { const v = Number(doc.getElementById(id)?.value); return Number.isFinite(v) && v > 0 ? v : d; };
+  const job = trialEnvs({ visitors: num('vis', 30), budget: num('budget', 150), crewMax: num('crew', 10) })
+    .find((j) => j.trial === trial && j.env.workforce === workforce);
+  setRvp(false);
+  model.reset(withSigns(job.env, model));
+  $('budget').value = model.budget / 1000;
+  select(null);
+  setOverlay('off');
+  renderLog();
+  if (!playing) run('play');
+  toast(`Trial ${trial} with the ${workforce === 'humans' ? 'human crew (hi-vis vests)' : 'robot fleet'} is now running in the park. Reset returns to the example.`, true);
+}
+$('rvp-frame').addEventListener('load', () => { try { addWatchButtons(); } catch (e) { console.warn(e); } });

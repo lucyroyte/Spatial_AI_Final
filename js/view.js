@@ -1067,6 +1067,30 @@ export class View {
     g.userData.base = 1;
     return g;
   }
+  // A human crew member (Robots vs. People): a person in a hi-vis vest, on a
+  // ride-on mower for mowing and in a rowed skiff on the lake.
+  makeCrew(r) {
+    const g = new THREE.Group();
+    const vest = this.mats.hivis || (this.mats.hivis = new THREE.MeshLambertMaterial({ color: '#d9f23a' }));
+    const person = makeVisitor(r.id, vest);
+    g.add(person);
+    let seated = false;
+    if (r.kind === 'mower') {
+      const cart = makeRobotFigure('mower', '#2f7a3c');
+      cart.scale.setScalar(1.15);
+      g.add(cart);
+      person.position.set(-0.6, 0.6, 0);
+      seated = true;
+    } else if (r.kind === 'skimmer') {
+      const skiff = this.makeBoat();
+      skiff.scale.setScalar(0.7);
+      g.add(skiff);
+      person.position.y = 0.2;
+      seated = true;
+    }
+    g.userData = { crew: true, person, seated, base: 1 };
+    return g;
+  }
   makeRobot(kind) {
     const g = makeRobotFigure(kind, COLORS[kind]);
     // Battery bar above the robot: green to red.
@@ -1250,7 +1274,7 @@ export class View {
     // Robots parked or charging at the center line up side by side.
     const slots = { land: 0, lake: 0 };
     for (const list of [m.mowers, m.stewards, m.skimmers]) {
-      add(this.syncEntities(list, (r) => this.makeRobot(r.kind), (r, o, d) => {
+      add(this.syncEntities(list, (r) => (r.human ? this.makeCrew(r) : this.makeRobot(r.kind)), (r, o, d) => {
         const prev = o.userData.last || { x: r.x, y: r.y };
         const moved = Math.hypot(r.x - prev.x, r.y - prev.y) > 0.05;
         if (moved) o.userData.heading = Math.atan2(r.y - prev.y, r.x - prev.x);
@@ -1263,6 +1287,12 @@ export class View {
         }
         const h = r.kind === 'skimmer' ? lakeY + 0.1 : topOf(r.location);
         this.ease(o, w(x, y, h), d, o.userData.heading ?? 0);
+        if (o.userData.crew) {
+          // A crew member: walks, rides the mower or rows the skiff.
+          poseVisitor(o.userData.person, o.userData.seated ? 'sitting' : 'walking', performance.now() / 1000, moved && !o.userData.seated);
+          o.visible = !(r.state === 'docked' || r.state === 'off');
+          return;
+        }
         const bar = o.userData.battery;
         bar.scale.x = Math.max(0.05, r.battery / 100) * 3;
         bar.material.color.setHSL((r.battery / 100) * 0.33, 0.8, 0.45);
