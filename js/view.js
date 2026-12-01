@@ -9,6 +9,7 @@ import { RULES } from './model.js';
 import { drawRobotMap, ROBOT_COLORS } from './monitor.js';
 import { KnowledgeLayer } from './knowledge.js';
 import { buildTerrain, drapeGeometry, terrainSheet } from './terrain.js';
+import { makeVisitor, poseVisitor, setShirt } from './figures.js';
 
 // Ground height (display ft above the lake) under a model point. Every w()
 // placement stands on it, so heights passed to w() are above the ground.
@@ -1023,23 +1024,8 @@ export class View {
     };
   }
 
-  makePerson() {
-    const g = new THREE.Group();
-    const body = new THREE.Mesh(this.geo.torso, this.mats.activity.walking);
-    const head = new THREE.Mesh(this.geo.head, this.mats.skin);
-    head.scale.y = 1.15;
-    const arms = [], legs = [];
-    for (const side of [-1, 1]) {
-      const arm = new THREE.Mesh(this.geo.limb, this.mats.activity.walking);
-      arm.scale.set(0.84, 0.93, 0.84);
-      arm.rotation.x = side * 0.1;
-      const leg = new THREE.Mesh(this.geo.limb, this.mats.trousers);
-      legs.push(leg);
-      arms.push(arm);
-    }
-    g.add(body, head, ...arms, ...legs);
-    Object.assign(g.userData, { body, head, arms, legs, base: 1 });
-    return g;
+  makePerson(p) {
+    return makeVisitor(p.id, this.mats.activity.walking);
   }
   makeDog() {
     const g = new THREE.Group();
@@ -1117,6 +1103,7 @@ export class View {
     return seen;
   }
   ease(o, target, dt, heading) {
+    o.userData.target = target;
     if (o.userData.fresh || o.position.distanceTo(target) > 60) o.position.copy(target);
     else o.position.lerp(target, 1 - Math.exp(-dt * 10));
     if (heading !== undefined) {
@@ -1216,19 +1203,11 @@ export class View {
     const add = (set) => set.forEach((id) => alive.add(id));
     const topOf = (loc) => REGION_TOP[m.byId[loc]?.kind] ?? 0.6;
     add(this.syncEntities(m.boats, () => this.makeBoat(), (b, o, d) => this.ease(o, w(b.x, b.y, lakeY + 0.3), d, b.heading), dt));
-    add(this.syncEntities(m.people, () => this.makePerson(), (p, o, d) => {
-      const { body, head, arms, legs } = o.userData;
-      body.material = this.mats.activity[p.activity];
-      const sit = p.activity === 'sitting' || p.activity === 'boating';
-      body.position.y = sit ? 2.32 : 3.63;
-      head.position.y = sit ? 3.79 : 5.1;
-      for (const [i, side] of [-1, 1].entries()) {
-        arms[i].material = body.material;
-        arms[i].position.set(sit ? 0.38 : 0, sit ? 2.25 : 3.62, side * 0.7);
-        arms[i].rotation.z = sit ? -0.45 : 0;
-        legs[i].position.set(sit ? 0.83 : 0, sit ? 1.15 : 1.46, side * 0.3);
-        legs[i].rotation.z = sit ? -Math.PI * 0.42 : 0;
-      }
+    add(this.syncEntities(m.people, (p) => this.makePerson(p), (p, o, d) => {
+      if (o.userData.shirt !== p.activity) { setShirt(o, this.mats.activity[p.activity]); o.userData.shirt = p.activity; }
+      // Swing the legs while the figure is still easing towards its spot.
+      const tgt = o.userData.target, moving = !!tgt && o.position.distanceToSquared(tgt) > 0.04;
+      poseVisitor(o, p.activity, performance.now() / 1000, moving && p.activity === 'walking');
       let x = p.x, y = p.y, h = topOf(p.location), heading = p.heading;
       if (p.activity === 'boating') {
         const b = m.boat(p.boatId);
