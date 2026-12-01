@@ -69,9 +69,9 @@
   <aside id="left-rail" class="rail left" aria-label="Add to the park and design it">
     <details class="card" data-tone="visitor" open>
       <summary>Add people</summary>
-      <div class="tiles two">
-        <button data-action="addVisitors" class="tile" title="25 more visitors come in at the park entrances. Each one only knows where it came in."><img data-thumb="crowd" alt=""><b>25 visitors</b><small>come in at the gates</small></button>
-        <button data-action="addPerson" class="tile" title="Place a new walking person on a random path"><img data-thumb="person:walking" alt=""><b>One visitor</b><small>on a random path</small></button>
+      <div class="btns">
+        <button data-action="addVisitors" title="25 more visitors come in at the park entrances. Each one only knows where it came in.">Add 25 visitors</button>
+        <button data-action="addPerson" title="Place a new walking person on a random path">Add person</button>
       </div>
       <p class="needs-label" data-for="person">Click a person on the map to:</p>
       <div class="btns needs">
@@ -86,9 +86,9 @@
       <summary>Change the park</summary>
       <div class="weather" role="group" aria-label="Rain">
         <span>Weather</span>
-        <button data-action="setRain" data-rain="none" class="on" title="No rain">☀ Dry</button>
-        <button data-action="setRain" data-rain="light" title="Light rain: low lawns get wet">🌦 Light</button>
-        <button data-action="setRain" data-rain="heavy" title="Heavy rain: low lawns flood and close">🌧 Heavy</button>
+        <button data-action="setRain" data-rain="none" class="on" title="No rain"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.8M8 12.7v1.8M1.5 8h1.8M12.7 8h1.8M3.4 3.4l1.3 1.3M11.3 11.3l1.3 1.3M3.4 12.6l1.3-1.3M11.3 4.7l1.3-1.3"/></svg>Dry</button>
+        <button data-action="setRain" data-rain="light" title="Light rain: low lawns get wet"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 10.5a3 3 0 0 1 .4-6 4 4 0 0 1 7.4 1.6 2.3 2.3 0 0 1-.3 4.4z"/><path d="M6 12.5l-.6 1.6M10 12.5l-.6 1.6"/></svg>Light</button>
+        <button data-action="setRain" data-rain="heavy" title="Heavy rain: low lawns flood and close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 9.5a3 3 0 0 1 .4-6 4 4 0 0 1 7.4 1.6 2.3 2.3 0 0 1-.3 4.4z"/><path d="M5 11.3l-.8 2.2M8 11.3l-.8 2.2M11 11.3l-.8 2.2"/></svg>Heavy</button>
       </div>
       <p class="needs-label" data-for="lawn">Click a lawn on the map to:</p>
       <div class="btns needs">

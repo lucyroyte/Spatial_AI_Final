@@ -465,3 +465,11 @@ body:has(.sheet:not([hidden]))::before { content: ''; position: fixed; inset: 0;
 .weather span { font-size: 11px; color: var(--muted); padding: 0 8px; }
 .weather button { flex: 1; border: 0; border-left: 1px solid var(--border); border-radius: 0; padding: 6px 4px; font-size: 12px; background: #fff; }
 .weather button.on { background: var(--tone); color: #fff; }
+
+.weather button { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+.weather svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+/* The "click on the map" prompt: a small pointer icon instead of an emoji. */
+.needs-label::before { content: ''; width: 13px; height: 13px; flex: none; background: currentColor; opacity: .75;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 2l9.5 5.2-4.1 1.1 2.6 4.6-1.7 1-2.6-4.6L3.6 12z' fill='black'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 2l9.5 5.2-4.1 1.1 2.6 4.6-1.7 1-2.6-4.6L3.6 12z' fill='black'/%3E%3C/svg%3E") center / contain no-repeat; }
+.needs-label.ready::before { content: ''; width: 8px; height: 8px; border-radius: 50%; opacity: 1; -webkit-mask: none; mask: none; }
