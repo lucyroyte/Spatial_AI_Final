@@ -791,3 +791,11 @@ body.crew #timebar .crew-count.crew-only { display: inline-flex !important; }
 /* About: the buttons centred, the byline centred on its own line below. */
 .about-foot { justify-content: center; }
 .about-foot > .muted, .about-foot > span { flex-basis: 100%; text-align: center; }
+
+/* About: sources and credits. */
+.about-sources { margin: 10px 0 2px; font-size: 12.5px; }
+.about-sources summary { cursor: pointer; font: 600 11px "DM Sans", system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #6b7a6e; }
+.about-sources ul { columns: 2; column-gap: 28px; margin: 6px 0 0; padding-left: 18px; color: #3c4f3f; line-height: 1.5; }
+.about-sources li { break-inside: avoid; }
+.about-credit { line-height: 1.6; }
+.about-credit a { color: #1f3d2e; text-decoration: underline; text-underline-offset: 2px; }
