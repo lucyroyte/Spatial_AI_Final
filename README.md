@@ -1,6 +1,6 @@
 # Central Park Section
 
-A single-page three.js simulation of the semantic model in [SPEC.md](SPEC.md) (Lucinda Royte & Jay Jieyi Shang), set on a real section of Central Park: the Lake and the Ramble, built from NYC Open Data. People and dogs wander, row boats, break fences, drop litter and feed the ducks. Grass, weeds and duckweed grow. Rain floods low ground and can make the lake overflow. A robot controller sends out mowers, stewards and skimmers from a charging center to keep all three areas presentable for most of the day. An **environment designer** generates variations of the park's layout, runs them side by side or evolves them over epochs, and scores how the agents do in each.
+A single-page three.js simulation of the semantic model in [SPEC.md](SPEC.md) (Lucinda Royte & Jieyi Shang), set on a real section of Central Park: the Lake and the Ramble, built from NYC Open Data. People and dogs wander, row boats, break fences, drop litter and feed the ducks. Grass, weeds and duckweed grow. Rain floods low ground and can make the lake overflow. A robot controller sends out mowers, stewards and skimmers from a charging center to keep all three areas presentable for most of the day. An **environment designer** generates variations of the park's layout, runs them side by side or evolves them over epochs, and scores how the agents do in each.
 
 ## Thesis
 

@@ -1,6 +1,6 @@
 # Central Park Section
 
-*Semantic model by Lucinda Royte and Jay Jieyi Shang.*
+*Semantic model by Lucinda Royte and Jieyi Shang.*
 
 Create a single-page web application that visualizes the semantic model described below, given its entities, attributes, and associated rules. The scene is a stylized section of Central Park, inspired by the Lake and the Ramble, with lawns, a fenced woodland, and a lake joined by paths. People and their dogs move through the park, row boats on the lake, break fences, and leave litter, while grass, understory weeds, and duckweed grow. Rain can flood low ground and make the lake overflow. Robots mow and reseed the lawns, repair fences, weed the woods, pick up litter, and eat duckweed. Render a demonstrative example of this semantic model and give interactive means (a toolbar with buttons) to manipulate it according to the actions and rules given.
 
