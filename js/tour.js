@@ -55,7 +55,10 @@ export function setupTour({ cards, onOpen }) {
     // The bubble goes beside the lit area: below it, or above, or to the side.
     const b = $('.tour-bubble'), W = innerWidth, H = innerHeight;
     if (!rs.length) { b.style.left = `${W / 2 - 180}px`; b.style.top = `${H / 2 - 100}px`; return; }
-    const u = rs.reduce((a, r) => ({ l: Math.min(a.l, r.left), t: Math.min(a.t, r.top), r: Math.max(a.r, r.right), b: Math.max(a.b, r.bottom) }), { l: Infinity, t: Infinity, r: -Infinity, b: -Infinity });
+    // Beside the first lit button (when a step lights buttons far apart,
+    // the bubble stays with the first one rather than floating in the middle).
+    const u0 = rs.reduce((a, r) => ({ l: Math.min(a.l, r.left), t: Math.min(a.t, r.top), r: Math.max(a.r, r.right), b: Math.max(a.b, r.bottom) }), { l: Infinity, t: Infinity, r: -Infinity, b: -Infinity });
+    const u = u0.r - u0.l > W * 0.6 ? { l: rs[0].left, t: rs[0].top, r: rs[0].right, b: rs[0].bottom } : u0;
     const bw = b.offsetWidth || 360, bh = b.offsetHeight || 200;
     let x, y;
     const wide = u.r - u.l > W * 0.6;
@@ -63,7 +66,6 @@ export function setupTour({ cards, onOpen }) {
     else if (!wide && u.l - 24 - bw > 0 && u.l >= W / 2) { x = u.l - 24 - bw; y = u.t; } // to the left
     else if (u.b + 20 + bh < H) { x = (u.l + u.r) / 2 - bw / 2; y = u.b + 20; }         // below
     else { x = (u.l + u.r) / 2 - bw / 2; y = u.t - 20 - bh; }                           // above
-    if (wide) { x = W / 2 - bw / 2; y = H / 2 - bh / 2; }
     b.style.left = `${Math.max(12, Math.min(W - bw - 12, x))}px`;
     b.style.top = `${Math.max(12, Math.min(H - bh - 12, y))}px`;
   }
