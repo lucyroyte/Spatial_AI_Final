@@ -277,7 +277,11 @@ function setOverlay(mode) {
   if (perceiving) lastPerception = mode;
   $('overlay').value = mode;
   $('overlay-key').innerHTML = {
-    agent: `Dark: unknown to them · <i style="background:#dc3c3c"></i>blocked · <i style="background:#3c82eb"></i>water · <i style="background:#ffe65a"></i>in view now. Pins are their landmarks: ${Object.entries(LANDMARK_COLORS).map(([k, c]) => `<i style="background:${c}"></i>${k}`).join(' ')}. An × marks another agent where they last saw it.`,
+    agent: `<div class="mk"><h5>On their map</h5><ul>
+      <li><i style="background:#1c222c"></i>Not seen yet</li><li><i style="background:#dc3c3c"></i>Blocked</li>
+      <li><i style="background:#3c82eb"></i>Water</li><li><i style="background:#ffe65a"></i>In view now</li></ul>
+      <h5>Pins: what they remember</h5><ul class="one">${Object.entries({ start: 'Where they came in', place: 'A place to visit', hindrance: 'In the way', issue: 'Needs fixing', affordance: 'Helps (signpost, gap)', patrol: 'Patrol point' }).map(([k, t]) => `<li><i class="pin" style="background:${LANDMARK_COLORS[k]}"></i>${t}</li>`).join('')}</ul>
+      <p><b>×</b> Another agent, where they last saw them</p></div>`,
     fleet: 'Dark: no robot has seen it yet. Robots merge maps when they charge.',
     paths: 'Every step any visitor or robot has walked. Darker red: more steps.',
     landmarks: 'Where agents saved landmarks: places, hindrances, issues and signposts. Darker: more agents.',
