@@ -235,8 +235,9 @@ Color grass by height, from short and light green to tall and dark green, and bl
 
 ### Environment design
 
-* **Score:** 50 × visitor performance (60% places seen, 40% on time) + 50 × park performance (average share of time the lawns, woods and lake were presentable) − 0.04 per $1k spent.
-* **Variation:** one to three changes to an environment: add or remove a signpost, close or open a lawn (at most 5 closed), or move the budget by $20k (between $80k and $320k).
+* **Score:** 100 × w × visitor performance (60% places seen, 40% on time) + 100 × (1 − w) × park performance (average share of time the lawns, woods and lake were presentable) − 0.04 × c per $1k spent. The **goal** sets w (default 0.5) and c (default 1); presets set the goal and test together (Balanced, Visitors first, The robots' park, Shoestring, Money no object, Crowded day, Storm day).
+* **Variation:** one to three changes to an environment: add or remove a signpost, close or open a lawn (at most 13 closed), or move the budget by $20k (between $40k and $400k). A **bold** variation (1 in 4 by default; most when set to wild) is a park-wide move instead: take down most signposts or put up all of them, close a random set of lawns, the lawns farthest from or nearest the robot center or the biggest ones, reopen every lawn, or set the budget anywhere in its range.
+* **Interesting parks:** one park evolved from the example park for each preset, saved with its test (tools/bake_environments.mjs, data/interesting-parks.json) and run again in the page.
 * **Side by side:** two variations of the current environment run on the same test conditions. The designer keeps one, and two new variations are made from it.
 * **Automated:** for a given number of epochs, make two variations of the current environment, run them on the same test conditions, and keep whichever of the three scores best.
 

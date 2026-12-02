@@ -337,7 +337,7 @@
       <button id="designer-close" aria-label="Close the designer">×</button>
     </div>
     <div class="sheet-body">
-      <p class="muted des-intro">You are the designer. An environment is which of the 32 signposts stand (green dots), which lawns are closed (red), and the total budget: signposts cost $2k each and the rest buys robots. Each environment is scored by running it: half for visitors (places seen, on time), half for the park (time presentable), minus 0.04 points per $1k spent. Red shading on the maps is where agents walked.</p>
+      <p class="muted des-intro">You are the designer. An environment is which of the 32 signposts stand (green dots), which lawns are closed (red), and the total budget: signposts cost $2k each and the rest buys robots. Each environment is scored by running it, against the goal you set: a share for visitors (places seen, on time), the rest for the park (time presentable), minus something for each $1k spent. Red shading on the maps is where agents walked.</p>
       <ol id="des-guide" class="des-steps">
         <li data-step="1"><b>1</b><span>Set the test<small>hours, visitors, weather</small></span></li>
         <li data-step="2"><b>2</b><span>A and B run<small>about 20 seconds</small></span></li>
@@ -350,9 +350,17 @@
         <label>Visitors <input id="des-visitors" type="number" min="5" max="80" value="30"></label>
         <label>Weather <select id="des-rain"><option value="dry">dry</option><option value="shower">a shower at 7:30</option><option value="storm">a storm at 8:00</option></select></label>
       </div>
+      <div class="des-settings des-goal">
+        <label>Goal <select id="des-preset"></select></label>
+        <label class="des-slider">Visitors <input id="des-wv" type="range" min="0" max="100" step="5" value="50" aria-label="Visitors' share of the score; the park gets the rest"> Park</label>
+        <label class="des-slider">Money counts <input id="des-wc" type="range" min="0" max="4" step="0.25" value="1" aria-label="How much money counts against the score"> <b id="des-wc-v">1×</b></label>
+        <label>Variations <select id="des-wild"><option value="gentle">gentle: one to three small changes</option><option value="bold" selected>bold: 1 in 4 is park-wide</option><option value="wild">wild: most are park-wide</option></select></label>
+        <p class="muted small des-formula">Score = <span id="des-formula"></span>. <span id="des-why"></span></p>
+      </div>
       <div class="des-tabs" role="tablist">
         <button data-tab="manual" class="on" role="tab">Choose side by side</button>
         <button data-tab="auto" role="tab">Evolve automatically</button>
+        <button data-tab="gallery" role="tab">Interesting parks</button>
       </div>
       <div id="des-manual">
         <p id="des-man-note" class="muted"></p>
@@ -368,6 +376,10 @@
             <p class="muted small">Line: the kept environment's score. Yellow: the parent. Grey: its two variations.</p>
             <ul id="des-epochs-list"></ul></div>
         </div>
+      </div>
+      <div id="des-gallery" hidden>
+        <p class="muted">Parks evolved from the example park, one for each goal, each run again here on its own test so you can replay what the agents did. Each says why it is interesting.</p>
+        <div class="des-pair des-grid" id="des-gallery-cards"></div>
       </div>
       <h3>How we got here</h3>
       <ol id="des-lineage"></ol>

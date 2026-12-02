@@ -5,7 +5,7 @@
 // Automated: for a number of epochs, make two variations, run them and the
 // current environment on the same conditions, keep the best, repeat.
 // Every environment runs in a web worker, so the park keeps animating.
-import { baseEnv, designSpace, mutate, randomEnv, seeded, DESIGN, REPLAY_EVERY } from './designer.js';
+import { baseEnv, designSpace, mutate, randomEnv, seeded, formula, DESIGN, PRESETS, REPLAY_EVERY } from './designer.js';
 import { drawParkBase } from './monitor.js';
 
 const $ = (id) => document.getElementById(id);
@@ -45,7 +45,10 @@ export function setupDesigner({ model, openInPark, preview, toast }) {
   }
 
   // ---------- state ----------
-  const test = () => ({ steps: Number($('des-steps').value), visitors: Math.max(5, Math.min(80, Number($('des-visitors').value) || 30)), rain: $('des-rain').value });
+  // The goal: the slider runs from all visitors (left) to all park (right).
+  const goal = () => ({ visitors: (100 - Number($('des-wv').value)) / 100, cost: Number($('des-wc').value) });
+  const test = () => ({ steps: Number($('des-steps').value), visitors: Math.max(5, Math.min(80, Number($('des-visitors').value) || 30)), rain: $('des-rain').value, goal: goal() });
+  const bold = () => DESIGN.WILD[$('des-wild').value] ?? 0;
   let current = { env: baseEnv(model), label: 'Example park', change: 'the example scene', score: null, heat: null };
   let round = 0, pair = null, busy = false, stopAuto = false;
   const tried = [];   // every environment run: { n, label, change, env, score, heat }
@@ -57,7 +60,7 @@ export function setupDesigner({ model, openInPark, preview, toast }) {
   // rounds and epochs.
   const SEED = 1;
   const testKey = () => JSON.stringify(test());
-  const withTest = (env) => { const t = test(); return { ...env, visitors: t.visitors, rain: t.rain, seed: SEED }; };
+  const withTest = (env) => { const t = test(); return { ...env, visitors: t.visitors, rain: t.rain, goal: t.goal, seed: SEED }; };
   async function evaluate(item, steps = test().steps) {
     const r = await run(withTest(item.env), steps);
     item.score = r.score; item.heat = r.heat; item.tracks = tracks(r.frames); item.test = steps === test().steps ? testKey() : null; item.seed = SEED;
@@ -162,7 +165,35 @@ export function setupDesigner({ model, openInPark, preview, toast }) {
     $('des-next').classList.toggle('pulse', !!p);
     $('des-next').textContent = p ? '↻ Run again with the new test' : 'Neither: try two more';
   }
-  for (const id of ['des-steps', 'des-visitors', 'des-rain']) $(id).addEventListener('change', pending);
+  for (const id of ['des-steps', 'des-visitors', 'des-rain', 'des-wv', 'des-wc']) $(id).addEventListener('change', pending);
+
+  // ---------- goal ----------
+  // A preset sets the goal and the test; moving a control by hand makes it custom.
+  $('des-preset').innerHTML = PRESETS.map((p) => `<option value="${p.id}">${p.label}</option>`).join('') + '<option value="custom">Custom</option>';
+  function showGoal() {
+    const g = goal();
+    $('des-wc-v').textContent = `${g.cost}×`;
+    $('des-formula').textContent = formula(g);
+    const p = PRESETS.find((q) => q.id === $('des-preset').value);
+    $('des-why').textContent = p ? p.why : '';
+  }
+  $('des-preset').addEventListener('change', () => {
+    const p = PRESETS.find((q) => q.id === $('des-preset').value);
+    if (p) {
+      $('des-wv').value = String(Math.round(100 - 100 * p.goal.visitors));
+      $('des-wc').value = String(p.goal.cost);
+      $('des-visitors').value = String(p.test.visitors);
+      $('des-rain').value = p.test.rain;
+    }
+    showGoal(); pending();
+  });
+  for (const id of ['des-wv', 'des-wc', 'des-visitors', 'des-rain']) $(id).addEventListener('input', () => {
+    const t = test();
+    const p = PRESETS.find((q) => q.goal.visitors === t.goal.visitors && q.goal.cost === t.goal.cost && q.test.visitors === t.visitors && q.test.rain === t.rain);
+    $('des-preset').value = p ? p.id : 'custom';
+    showGoal();
+  });
+  showGoal();
   // Each step in the guide jumps to its control and points at it.
   function point(el) {
     if (!el) return;
@@ -223,9 +254,11 @@ export function setupDesigner({ model, openInPark, preview, toast }) {
 
   // Which card's layout is on the 3D park, and what it is compared with.
   let shown = null;
-  const parentOf = (key) => (key === 'best' ? baseEnv(model) : pair && pair.parent);
+  const gallery = [];
+  const itemOf = (key) => (key === 'best' ? current : key && key[0] === 'g' ? gallery[Number(key.slice(1))] : pair && pair[key]);
+  const parentOf = (key) => (key === 'best' || (key && key[0] === 'g') ? baseEnv(model) : pair && pair.parent);
   function show(key, byHand = false, fly = true) {
-    const it = key === 'best' ? current : pair && pair[key];
+    const it = itemOf(key);
     if (!it) return;
     shown = key;
     preview({ env: it.env, parent: parentOf(key), fly });
@@ -237,11 +270,11 @@ export function setupDesigner({ model, openInPark, preview, toast }) {
   const bar = (v, cls = '') => `<span class="bar"><i class="${cls}" style="width:${Math.max(0, Math.min(100, v))}%"></i></span>`;
   function card(el, item, opts = {}) {
     const sc = item.score, signs = item.env.signs.filter(Boolean).length;
-    const closed = item.env.closed.map((id) => lawnName[id]).join(', ') || 'none';
+    const closed = item.env.closed.length > 3 ? `${item.env.closed.length} lawns` : item.env.closed.map((id) => lawnName[id]).join(', ') || 'none';
     const vs = opts.vs && sc && opts.vs.score ? sc.total - opts.vs.score.total : null;
     el.innerHTML = `
       <div class="des-card-head"><b>${item.label}</b>${sc ? `<span class="des-total">${sc.total.toFixed(1)}${vs != null ? `<small class="${vs >= 0 ? 'up' : 'down'}">${vs >= 0 ? '+' : ''}${vs.toFixed(1)}</small>` : ''}</span>` : '<span class="des-run">running…</span>'}</div>
-      <div class="des-change">${item.change}</div>
+      <div class="des-change">${item.change}</div>${item.why ? `<p class="des-why">${item.why}</p>` : ''}
       <button class="des-show${shown === opts.key ? ' on' : ''}" data-show="${opts.key}">${shown === opts.key ? '● On the 3D park now' : '◎ Show on the 3D park'}</button>
       <div class="des-map"><canvas width="${W}" height="${H}"></canvas></div>
       ${item.tracks ? `<div class="des-replay"><button data-replay title="Replay the test run on the map">${replay.playing ? '❚❚' : '▶'}</button><input type="range" min="0" max="${item.tracks.n - 1}" value="${replay.t ?? item.tracks.n - 1}" data-scrub aria-label="Time in the test run"><span class="des-clock">${clockAt(replay.t ?? item.tracks.n - 1)}</span></div>
@@ -273,7 +306,7 @@ export function setupDesigner({ model, openInPark, preview, toast }) {
   async function newRound() {
     if (busy) return;
     busy = true; round++;
-    const a = mutate(current.env, space, rand), b = mutate(current.env, space, rand);
+    const a = mutate(current.env, space, rand, bold()), b = mutate(current.env, space, rand, bold());
     roundTest = testKey(); pending(); step(2);
     stopReplay(true);
     pair = {
@@ -324,7 +357,7 @@ export function setupDesigner({ model, openInPark, preview, toast }) {
     for (let e = 1; e <= n && !stopAuto; e++) {
       const k = epochs.length + 1;
       $('des-progress').textContent = `Epoch ${e} of ${n}: running two variations…`;
-      const kids = [mutate(current.env, space, rand), mutate(current.env, space, rand)].map((m, i) => ({ env: m.env, change: m.change, label: `Epoch ${k} · ${'AB'[i]}` }));
+      const kids = [mutate(current.env, space, rand, bold()), mutate(current.env, space, rand, bold())].map((m, i) => ({ env: m.env, change: m.change, label: `Epoch ${k} · ${'AB'[i]}` }));
       try { await Promise.all([scoreCurrent(), ...kids.map((it) => evaluate(it))]); } catch (err) { toast(err.message); break; }
       const parent = current;
       const best = [parent, ...kids].sort((x, y) => y.score.total - x.score.total)[0];
@@ -360,11 +393,41 @@ export function setupDesigner({ model, openInPark, preview, toast }) {
     $('des-epochs-list').innerHTML = epochs.slice().reverse().map((e) => `<li><b>Epoch ${e.k}</b>: ${e.best.toFixed(1)} · ${e.kept === 'parent' ? 'no variation beat the parent' : e.change}</li>`).join('');
   }
 
+  // ---------- interesting parks ----------
+  // Saved by tools/bake_environments.mjs: one park evolved for each goal. Each
+  // carries its own test, so it runs again here exactly as it was scored.
+  let galleryLoaded = false;
+  async function loadGallery() {
+    if (galleryLoaded) return;
+    galleryLoaded = true;
+    const box = $('des-gallery-cards');
+    let data;
+    try { data = await (await fetch(new URL('../data/interesting-parks.json', import.meta.url))).json(); }
+    catch { box.innerHTML = '<p class="muted">No saved parks yet. Run tools/bake_environments.mjs.</p>'; return; }
+    box.innerHTML = '';
+    data.parks.forEach((p, i) => {
+      const el = document.createElement('div'); el.className = 'des-card'; el.id = `card-g${i}`; box.append(el);
+      gallery[i] = { env: p.env, label: p.label, change: p.summary, why: p.why, score: null };
+      card(el, gallery[i], { key: `g${i}` });
+    });
+    await Promise.all(data.parks.map(async (p, i) => {
+      const it = gallery[i];
+      try {
+        const r = await run(p.env, p.steps);
+        it.score = r.score; it.heat = r.heat; it.tracks = tracks(r.frames);
+        card($(`card-g${i}`), it, { key: `g${i}` });
+      } catch (err) { toast(err.message); }
+    }));
+    if (!$('des-gallery').hidden) { stopReplay(true); playReplay(); }
+  }
+
   // ---------- wiring ----------
   function showTab(tab) {
     for (const o of document.querySelectorAll('#designer [data-tab]')) o.classList.toggle('on', o.dataset.tab === tab);
     $('des-manual').hidden = tab !== 'manual';
     $('des-auto').hidden = tab !== 'auto';
+    $('des-gallery').hidden = tab !== 'gallery';
+    if (tab === 'gallery') loadGallery();
     if (tab === 'auto' && current.score) { card($('card-best'), { ...current, label: `Current: ${current.label}` }, { key: 'best' }); show('best'); }
     if (tab === 'manual') { if (!round && !busy) newRound(); else if (pair) show(shown === 'b' ? 'b' : 'a'); }
     stopReplay(true); if (!busy || tab === 'auto') playReplay();
@@ -385,8 +448,8 @@ export function setupDesigner({ model, openInPark, preview, toast }) {
     const ob = ev.target.closest('[data-open]');
     if (ob) {
       const k = ob.dataset.open;
-      const it = k === 'best' ? current : pair && pair[k];
-      if (it) { open(false); openInPark(withTest(it.env), it.label); }
+      const it = itemOf(k);
+      if (it) { open(false); openInPark(k[0] === 'g' ? it.env : withTest(it.env), it.label); }
       return;
     }
     const rb = ev.target.closest('[data-replay]');
@@ -412,7 +475,7 @@ export function setupDesigner({ model, openInPark, preview, toast }) {
   });
   $('des-evolve').addEventListener('click', evolve);
   $('des-download').addEventListener('click', () => {
-    const data = { scoring: `total = 50 × visitors + 50 × park − ${DESIGN.SPEND_WEIGHT} × $k spent`, lineage, epochs, environments: tried.map(({ heat, ...t }) => t) };
+    const data = { scoring: `total = ${formula(test().goal)}`, goal: test().goal, lineage, epochs, environments: tried.map(({ heat, ...t }) => t) };
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
     a.download = 'environments.json'; a.click();
