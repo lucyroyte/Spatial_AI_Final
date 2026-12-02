@@ -444,11 +444,12 @@ function aboutStep(n) {
   label1.textContent = aboutWelcome ? 'What this is' : 'Step 1 of 2 · What this is';
   label2.textContent = 'Step 2 of 2 · How to use it';
   $('about-back').hidden = n !== 2; $('about-tour').hidden = n !== 2;
-  $('about-next').hidden = n !== 1 || aboutWelcome;
-  $('about-start').hidden = n !== 2 && !aboutWelcome;
+  $('about-next').hidden = n !== 1;
+  $('about-start').hidden = n !== 2;
   $('about').scrollTop = 0;
 }
-$('about-next').addEventListener('click', () => aboutStep(2));
+// On arrival, Next goes straight into the step-by-step tour on the real screen.
+$('about-next').addEventListener('click', () => { if (aboutWelcome) { setAbout(false); tour.start(0); } else aboutStep(2); });
 $('about-back').addEventListener('click', () => aboutStep(1));
 // Everyone starts with what this is; close it to start.
 setAbout(true, true);
