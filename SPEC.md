@@ -1,4 +1,6 @@
-# Central Park Section
+# Agents in Place: Central Park
+
+*Designing a park for agents who only know what they've seen.*
 
 *Semantic model by Lucinda Royte and Jieyi Shang.*
 
@@ -235,3 +237,55 @@ Color grass by height, from short and light green to tall and dark green, and bl
 * **Variation:** one to three changes to an environment: add or remove a signpost, close or open a lawn (at most 5 closed), or move the budget by $20k (between $80k and $320k).
 * **Side by side:** two variations of the current environment run on the same test conditions. The designer keeps one, and two new variations are made from it.
 * **Automated:** for a given number of epochs, make two variations of the current environment, run them on the same test conditions, and keep whichever of the three scores best.
+
+### Who keeps the park: robot fleet or human crew
+
+*The comparison on the site's Results: Robots vs. People page, and the **Who** switch in the park.*
+
+* **Workforce** (part of the environment): `robots` (the default) or `humans`. Both do the same four jobs, with the same eyes, maps, landmarks and job board, and are sent out by the same controller.
+* **Human crew** (agents that replace the robots one for one)
+  * role: groundskeeper (mows and reseeds lawns, on a ride-on mower), park worker (fences, litter and weeds), or skiff worker (duckweed and floating litter, from a rowed skiff)
+  * shift: 6:00–14:00 or 14:00–22:00; at most 10 on site at once
+  * state: off, on site working, on a break, standing by, or sheltering
+  * minutes paid, minutes working, gallons of gas burned (ride-on mowers)
+* **Robot fleet** (as above): mower, steward and skimmer robots; battery, charging minutes, price, minutes owned and minutes used.
+* **Parcel** (for the ledger): each lawn, the Ramble, the Lake, and the paths together; the dollar value of the damage visitors did there, what got repaired, what is left, and the upkeep spent there.
+
+**Rules**
+
+* A worker is paid for every minute on site, breaks and standing by included. Anyone called in is paid at least 4 hours (New York's call-in pay), and nobody is called in for the last hour of a shift.
+* A worker takes two 15-minute breaks and a 30-minute meal each shift, and shelters during a storm. Robots work through the rain and stop only to charge.
+* Speeds and rates differ by who does the job: a groundskeeper on a ride-on mower moves 60 ft/min (a mower robot 30); a park worker walks 30 ft/min (a steward robot 30) and weeds twice as fast; a skiff worker rows 10 ft/min (a skimmer robot 14) and clears duckweed half as fast.
+* Damage visitors do (litter, poop, holes, broken fences, worn turf) is valued at what it costs to repair, on the parcel where it happened.
+* The simulation only counts quantities (minutes, gallons, kWh, damage). Prices are applied afterwards (wages and benefits, supervision, equipment, gas, robot purchase over its life, maintenance, a fleet technician, electricity, CO₂ per gallon and per kWh), so a price can change without running the park again.
+
+**The experiment**
+
+* Three trials, each a different week of weather and visitors (a different random seed). In each trial the same park runs twice, once per workforce, from the same start, the same visitors and the same weather, so a difference comes from who does the work.
+* **Performance** for each run: cost (total and per day), energy (kWh), CO₂ (kg), how long litter and broken fences wait to be fixed, the share of time the lawns, Ramble and Lake are presentable, damage repaired and left, and the share of paid (or owned) hours spent working.
+* **A park designed for the winner:** the winning workforce (by default, the cheapest park-day in good shape: cost a day ÷ the share of the park in good shape) gets a park design evolved for it. A design can add litter bins, strengthen sections of the Ramble's fence, lay reinforced turf, let lawns grow as meadow, or rest lawns for the week; each change has a price, and each epoch keeps the variation with the cheapest park-day in good shape.
+
+### The real place
+
+* The scene is the Lake and the Ramble in Central Park, baked from NYC Open Data (`tools/bake_park.py` → `data/park.json`): the park boundary (Parks Properties), the Lake (Planimetric Hydrography), grass, soil, canopy, buildings and paving (Land Cover 2017), the Ramble's trails (Parks Trails), drives and walks (Planimetric Roadbed and Pavement Edge), and ground height (Planimetric Elevation Points).
+* Positions are in feet on the real map, and the ground is drawn in three dimensions from the elevation points (hills drawn 3× taller). Time runs in one-minute steps through a 6:00–22:00 park day.
+
+### How the model meets the brief
+
+| Requirement | In this model |
+| --- | --- |
+| Baseline simulation of a semantic model | The example scene: the Lake and the Ramble, with visitors, dogs, boats and the robot fleet |
+| Two notions of location | Position in feet; the region an occupant is in; its cell on the grid; and, in an agent's own map, a position relative to its landmarks |
+| Two notions of distance | Straight-line feet and walking distance along A* routes (both shown, and drawn on the map, for a selected visitor); travel time in minutes |
+| At least two kinds of spatial agent | Visitors (and their dogs), mower, steward and skimmer robots, and the human crew |
+| Limited knowledge, scanning | Cones of vision; each agent's own map of what it has seen |
+| Spatial memory | Landmarks (places, hindrances, issues, affordances) used to plan later routes and choices |
+| Goals and performance | Visitors: places seen and leaving on time. Robots and crew: lawns, Ramble and Lake presentable, cost, waits |
+| Planning ahead | A* routes on each agent's own map; heading back when the time or battery left only just covers the trip |
+| Environment | Physical; partially observable; multi-agent; dynamic (grass, weeds, duckweed grow; rain floods); non-deterministic (seeded randomness) |
+| Obstacles | Fences, closed lawns, ground under more than 3″ of water, other agents |
+| Hindrances and affordances | Slower on lawns, in the Ramble and in standing water; signposts, gaps in the fence and the maintenance gate |
+| Generate environments: manual | Evolve → side by side: two variations run, the designer keeps one, two more are made from it |
+| Generate environments: automated | Evolve → automatically, for a given number of epochs |
+| Real-world data, three dimensions + time | NYC Open Data, elevation drawn in 3D, a minute-by-minute park day |
+
