@@ -203,3 +203,27 @@ input[type="number"] { width: 72px; }
 
 /* Fraunces, soft and slightly rounded, for every title. */
 .brand strong, h1, h2, h3, h4, .card-title, .card > summary, .t-label { font-variation-settings: "SOFT" 100, "opsz" 36; }
+
+/* Embedded: three chapters with a bar to jump between them (econ-layout.js). */
+:root.embed { scroll-behavior: smooth; scroll-padding-top: 64px; }
+:root.embed .chap-nav { position: sticky; top: 0; z-index: 5; display: flex; gap: 6px; padding: 10px 0; margin: 0 0 8px; background: linear-gradient(#fffdf8 80%, rgba(255,253,248,0)); }
+:root.embed .chap-nav a { display: flex; align-items: center; gap: 8px; padding: 7px 14px 7px 8px; border-radius: 999px; text-decoration: none; color: #3c4f3f; font-weight: 600; font-size: 14px; background: #eef2ed; }
+:root.embed .chap-nav a b { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: #d7e0d6; font-size: 12px; }
+:root.embed .chap-nav a:hover { background: #e2eae1; }
+:root.embed .chap-nav a.on { background: #1f3d2e; color: #fff; }
+:root.embed .chap-nav a.on b { background: #f78336; color: #fff; }
+:root.embed .chapter { padding: 8px 0 28px; }
+:root.embed .chapter + .chapter { border-top: 2px solid #e3e9e2; margin-top: 12px; padding-top: 22px; }
+:root.embed .chap-head { display: flex; gap: 12px; align-items: center; margin: 0 0 12px; }
+:root.embed .chap-head > span { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: #1f3d2e; color: #fff; font-weight: 700; flex: none; }
+:root.embed .chap-head h2 { margin: 0; font-size: 24px; }
+:root.embed .chap-head p { margin: 2px 0 0; color: #6b7a6e; font-size: 13.5px; }
+:root.embed .chapter > h1 { margin-top: 4px; }
+:root.embed .verdict { font-size: 16px; line-height: 1.5; padding: 14px 18px; border-radius: 12px; background: #fff4ea; border-left: 5px solid #f78336; margin: 12px 0; }
+:root.embed .fold-note { margin: 0 0 18px; }
+:root.embed .fold-note summary { cursor: pointer; color: #1f3d2e; font-weight: 600; font-size: 13.5px; }
+:root.embed .fold-note p { margin: 6px 0 0; }
+:root.embed .rows-folded #parcels tbody tr:nth-child(n+11) { display: none; }
+:root.embed .show-all { margin: 8px 0 2px; }
+:root.embed .foldable.folded > :not(h3) { display: none; }
+:root.embed .fold-btn { margin-left: 8px; vertical-align: 3px; }
