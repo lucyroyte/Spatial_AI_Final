@@ -75,7 +75,7 @@
   </nav>
   <nav id="icons-right" class="iconbar right" aria-label="Information">
     <button data-open="live" title="Upkeep so far: money, CO2, lawns, litter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 5-6"/></svg><span>Cost</span></button>
-    <button data-open="status" title="Rain, lake level and the park report"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c3 4 6 7 6 11a6 6 0 0 1-12 0c0-4 3-7 6-11z"/></svg><span>Park</span></button>
+    <button data-open="status" title="Park status: weather, the lake, the woods and the daily report"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15a8 8 0 0 1 16 0"/><path d="M12 15l4-5"/><circle cx="12" cy="15" r="1.2"/><path d="M4 19h16"/></svg><span>Status</span></button>
     <button data-open="legend" title="What the colours and figures mean"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.3"/><circle cx="4.5" cy="12" r="1.3"/><circle cx="4.5" cy="18" r="1.3"/></svg><span>Key</span></button>
     <button data-open="log" title="What has happened"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>Log</span></button>
   </nav>
@@ -172,11 +172,18 @@
       </div>
     </section>
     <section id="status" class="card" data-tone="water" data-panel="status" aria-live="polite">
-      <div class="card-title">Park status</div>
-      <div><span class="k">Rain</span><span id="st-rain" class="v">none</span></div>
-      <div><span class="k">Lake level</span><span id="st-lake" class="v">−2.0″</span></div>
-      <div class="meter"><i id="st-lake-bar"></i><b class="rim"></b></div>
-      <div class="sub"><span id="st-step">Day 1 · 06:00</span> · <span id="st-duck">Duckweed 20%</span> · <span id="st-weed">Weeds 40%</span></div>
+      <div class="card-title">Park status <span class="muted st-time" id="st-step">Day 1 · 06:00</span></div>
+      <div class="st-group"><h4>Weather</h4>
+        <div><span class="k">Rain</span><span id="st-rain" class="v">none</span></div>
+      </div>
+      <div class="st-group"><h4>Lake</h4>
+        <div><span class="k">Water level</span><span id="st-lake" class="v">−2.0″</span></div>
+        <div class="meter"><i id="st-lake-bar"></i><b class="rim"></b></div>
+        <div><span class="k">Duckweed on the water</span><span id="st-duck" class="v">20%</span></div>
+      </div>
+      <div class="st-group"><h4>Woods</h4>
+        <div><span class="k">Weeds in the Ramble</span><span id="st-weed" class="v">40%</span></div>
+      </div>
       <div id="overlay-key" class="sub"></div>
       <details class="park-report">
         <summary>Park report</summary>
@@ -294,7 +301,7 @@
           <section><h3>3 · Look closer</h3><p><b>Click</b> anyone to see their goals and cone of vision. <b>Double-click</b> to fly down and follow. <b>Esc</b> flies back. <b>Cameras</b> shows six areas at once.</p></section>
           <section><h3>4 · Change the park</h3><p>Icons on the left: <b>People</b> adds visitors, <b>Park</b> sets the weather and closes lawns, <b>Robots</b> buys robots. Grey buttons need a person, lawn or fence selected.</p></section>
           <section><h3>5 · See what they know</h3><p><b>Perceive</b> paints the maps the agents have built: what visitors know, what the robots know, or one agent's map.</p></section>
-          <section><h3>6 · Read the park</h3><p>Icons on the right: <b>Park</b> for rain and the lake, <b>Key</b> for the legend, <b>Log</b> for what happened. Click the <b>Robot Center</b> to open its monitor.</p></section>
+          <section><h3>6 · Read the park</h3><p>Icons on the right: <b>Status</b> for the weather, lake and woods, <b>Key</b> for the legend, <b>Log</b> for what happened. Click the <b>Robot Center</b> to open its monitor.</p></section>
           <section class="wide" data-tone="robot"><h3>7 · Results</h3><p>The full robots vs. people comparison: three weeks, three trials, cost, energy, carbon and damage. <b>Watch in 3D</b> loads any trial into the park.</p></section>
           <section class="wide" data-tone="design"><h3>8 · Evolve</h3><p>Design the park. <b>Choose side by side</b>: two variations run and you keep one. <b>Evolve automatically</b>: the computer repeats it and keeps the best. <b>Open in park</b> loads a result here.</p></section>
         </div>

@@ -608,3 +608,13 @@ body.crew .robots-only, body.crew #btn-auto, body.crew label.budget { display: n
 body.crew #icons-left [data-open="robots"] svg { opacity: .45; }
 .crew-note { margin: 8px 0 2px; font-size: 12px; color: var(--muted); line-height: 1.45; }
 .crew-count { font-size: 12px; font-weight: 650; color: #1f5fd1; padding: 0 4px; white-space: nowrap; }
+
+/* Park status in three groups: weather, lake, woods. */
+#status .card-title { display: flex; justify-content: space-between; align-items: baseline; }
+#status .st-time { font: 600 12px "DM Sans", system-ui, sans-serif; }
+#status .st-group { padding: 6px 0 4px; border-bottom: 1px solid var(--border); }
+#status .st-group:last-of-type { border-bottom: 0; }
+#status .st-group h4 { margin: 0 0 2px; font-size: 13.5px; color: var(--tone); font-family: "Fraunces", Georgia, serif; font-weight: 600; font-variation-settings: "SOFT" 100, "opsz" 36; }
+#status .st-group > div:not(.meter) { display: flex; justify-content: space-between; align-items: baseline; }
+#status .st-group .v { font-size: 14px; }
+#status > .st-group { display: block !important; }

@@ -220,8 +220,8 @@ function renderStatus() {
   bar.style.width = `${Math.max(0, Math.min(100, ((lvl + 10) / 24) * 100))}%`;
   bar.classList.toggle('over', lvl > 0);
   $('st-step').textContent = $('tb-clock').textContent = `Day ${model.day.number} · ${model.clock()}`;
-  $('st-duck').textContent = `Duckweed ${fmt(model.duckweedCover(), 0)}%`;
-  $('st-weed').textContent = `Weeds ${fmt(model.woods.weedCover, 0)}%`;
+  $('st-duck').textContent = `${fmt(model.duckweedCover(), 0)}%`;
+  $('st-weed').textContent = `${fmt(model.woods.weedCover, 0)}%`;
   for (const b of document.querySelectorAll('[data-action="setRain"]')) b.classList.toggle('on', b.dataset.rain === model.weather.rainIntensity);
   renderGoal();
   renderVisitors();
