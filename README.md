@@ -53,15 +53,19 @@ Static files only: vanilla JavaScript, with three.js loaded from a CDN through a
 An **environment** is what a park designer could change:
 
 - which of the 32 **signposts** stand (affordances: a visitor who reads one learns where the places it points to are);
-- which **lawns are closed** for restoration (obstacles to walkers, but no wear);
+- which **lawns are closed** for restoration (obstacles to walkers, but no wear), up to half of the 26;
 - the **total budget**: signposts cost $2k each and the rest buys robots.
 
-Every environment runs in a web worker for 2, 4 or 8 hours of park time, with the same visitors (same entrances, goals and personalities) and the same weather, so a difference in score comes from the layout. The score is 50 × the visitors' performance (60% places seen, 40% on time) + 50 × the park's (average share of time the lawns, woods and lake were presentable) − 0.04 per $1k spent. Each card shows the score, its parts, and a map of the layout with where agents walked.
+Every environment runs in a web worker for 2, 4 or 8 hours of park time, with the same visitors (same entrances, goals and personalities) and the same weather, so a difference in score comes from the layout. The score is the visitors' performance (60% places seen, 40% on time) and the park's (average share of time the lawns, woods and lake were presentable), weighted by the **goal**, less something for each $1k spent. The default goal is 50 × visitors + 50 × park − 0.04 per $1k. Each card shows the score, its parts, and a map of the layout with where agents walked.
+
+- **Goal:** a slider from visitors to park, and how much money counts (0× to 4×). Presets set the goal and the test together: *Balanced*, *Visitors first*, *The robots' park*, *Shoestring*, *Money no object*, *Crowded day* (80 visitors) and *Storm day*. Each pulls the search toward a different kind of park.
+- **Variations:** *gentle* makes one to three small changes (a signpost, a lawn, $20k). *Bold* (the default) makes 1 in 4 a park-wide move instead, and *wild* most of them: take down most signposts or put them all up, close a random set of lawns, the lawns farthest from or nearest the robot center or the biggest ones, reopen every lawn, or jump the budget anywhere from $40k to $400k.
 
 - **Choose side by side:** two variations (one to three changes each) of the current environment run next to each other. Keep one and two new variations are made from it. *Neither* tries two more; *Start over* goes back to the example park or a random one.
 - **Evolve automatically:** give it a number of epochs. Each epoch makes two variations, runs them, and keeps whichever of the three scores best. A chart shows the score by epoch.
 - **Open in park** loads any environment into the 3D view so you can watch it. **Reset** returns to the example scene.
-- **Download results** saves every environment run, the choices that led to the current one and the epoch scores as JSON.
+- **Interesting parks:** one park evolved from the example park for each goal preset (15 epochs of wild variations on an 8-hour test), each run again on its own test so its replay can be watched, with a note on what the search did and how it compares with the example park. Made by `node tools/bake_environments.mjs [epochs] [hours] [gentle|bold|wild]` (about 10 minutes on 4 cores), saved in `data/interesting-parks.json`.
+- **Download results** saves every environment run, the goal, the choices that led to the current one and the epoch scores as JSON.
 
 ## Hindrances and affordances
 

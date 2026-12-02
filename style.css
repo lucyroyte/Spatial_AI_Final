@@ -220,6 +220,10 @@ details.more .menu p { margin: 0; font-size: 11px; }
 .sheet ol { padding-left: 20px; margin: 4px 0; }
 .thesis { font-size: 14px; border-left: 3px solid var(--accent); padding-left: 10px; margin: 4px 0 8px; }
 .des-intro { margin: 0 0 8px; }
+.des-goal { padding: 6px 0; border-top: 1px solid var(--border); }
+.des-slider input[type=range] { width: 110px; vertical-align: middle; }
+.des-formula { flex-basis: 100%; margin: 0; }
+.des-why { margin: 4px 0; font-size: 12.5px; }
 .des-settings, .des-row { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 8px 0; }
 .sheet label { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); }
 .sheet input, .sheet select { font: inherit; color: var(--text); background: var(--btn); border: 1px solid var(--border); border-radius: 6px; padding: 4px 5px; }

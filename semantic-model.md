@@ -111,18 +111,22 @@ For a selected visitor, the site shows its place, coordinates and grid cell, and
 An environment is what the designer controls:
 
 - Signposts: which of the 32 stand ($2k each).
-- Closed lawns: up to 5, rested from use.
-- Budget: $80k to $320k; what the signposts don't use buys robots.
+- Closed lawns: up to 13 (half the park's), rested from use.
+- Budget: $40k to $400k; what the signposts don't use buys robots.
 - Test conditions shared by every candidate: number of visitors, weather plan, random seed.
+- Goal: the visitors' share of the score (the park gets the rest) and how much money counts.
 
-A variation makes one to three changes to its parent: add or remove a signpost, close or open a lawn, or move the budget by $20k. Every environment is scored by running it:
+A gentle variation makes one to three changes to its parent: add or remove a signpost, close or open a lawn, or move the budget by $20k. A bold one (1 in 4 by default, most when set to wild) is a park-wide move instead: take down most signposts or put them all up, close a random set of lawns, the lawns farthest from or nearest the robot center or the biggest ones, reopen every lawn, or set the budget anywhere in its range. Every environment is scored by running it:
 
-    score = 50 × visitor performance (60 % places seen + 40 % on time)
-          + 50 × park performance (average share of time the lawns, Ramble and Lake were presentable)
-          − 0.04 × $k spent
+    score = 100 × w × visitor performance (60 % places seen + 40 % on time)
+          + 100 × (1 − w) × park performance (average share of time the lawns, Ramble and Lake were presentable)
+          − 0.04 × c × $k spent
+
+with w = 0.5 and c = 1 by default. Presets set w, c and the test together: Balanced, Visitors first (w 0.9), The robots' park (w 0.1), Shoestring (c 4), Money no object (c 0), Crowded day (80 visitors) and Storm day.
 
 - **Side by side (manual).** Two variations of the current park run on the same visitors and weather. Their 2D maps replay the test run together, and either can be shown on the 3D park with its changes marked. The designer keeps one (or tries two more), and two new variations are made from it. Each choice is kept in the lineage.
 - **Automatically (epochs).** For a given number of epochs, make two variations of the current park, run them and the current park on the same test, and keep whichever of the three scores best. The score of each epoch is plotted.
+- **Interesting parks.** One park evolved from the example park under each preset, saved with its test and run again in the page so its replay shows how the agents behave in it, with a note on why it is interesting.
 - Any result can be loaded into the live park and run. Every environment tried can be downloaded as JSON.
 
 The same seed and test conditions are used for every candidate, so a difference in score comes from the layout. Scores compare within one test, not across tests.
@@ -145,6 +149,7 @@ python3 -m http.server          # then open http://localhost:8000
 python3 tools/bake_park.py      # rebuild data/park.json from NYC Open Data
 node tools/bake_robots_vs_people.mjs 7 30   # the saved robots vs. people weeks
 node tools/bake_park_design.mjs             # the park designed for the winner
+node tools/bake_environments.mjs 15 8 wild  # the interesting parks, one per goal
 ```
 
 Every environment is run in a web worker on its seed, so the same environment, test conditions and seed give the same score.
