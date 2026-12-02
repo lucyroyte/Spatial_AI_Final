@@ -97,10 +97,25 @@ export function score(model) {
 
 // Run one environment for `steps` minutes and score it. The heat map is
 // where agents walked, on the agents' 10 ft knowledge grid.
+//
+// It also records a replay: every REPLAY_EVERY minutes, where each visitor
+// and robot is, as [id, kind, x, y] per agent (kind 0 visitor, 1 mower,
+// 2 steward, 3 skimmer). Small enough to send back with the score.
+export const REPLAY_EVERY = 2;
+const KIND = { mower: 1, steward: 2, skimmer: 3 };
 export function evaluate(model, env, steps) {
   model.reset(env);
-  for (let i = 0; i < steps; i++) model.advance();
-  return { score: score(model), heat: Float32Array.from(model.heat) };
+  const ids = new Map(), frames = [];
+  const idOf = (id) => { if (!ids.has(id)) ids.set(id, ids.size); return ids.get(id); };
+  const snap = () => {
+    const out = [];
+    for (const p of model.people) out.push(idOf(p.id), 0, p.x, p.y);
+    for (const r of model.robots()) out.push(idOf(r.id), KIND[r.kind], r.x, r.y);
+    frames.push(Float32Array.from(out));
+  };
+  snap();
+  for (let i = 0; i < steps; i++) { model.advance(); if ((i + 1) % REPLAY_EVERY === 0) snap(); }
+  return { score: score(model), heat: Float32Array.from(model.heat), frames };
 }
 
 export const seeded = mulberry32;

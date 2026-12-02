@@ -697,8 +697,8 @@ body.evolving #right-rail, body.evolving #left-rail { display: none; }
 .pv .pbar.b-ok i { background: #16a34a; } .pv .pbar.b-warn i { background: #f59e0b; } .pv .pbar.b-low i { background: #dc2626; } .pv .pbar.b-know i { background: #0f7b7b; }
 
 /* Evolve: a numbered guide and clear buttons. */
-.des-steps { list-style: none; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 8px 0 10px; padding: 0; }
-.des-steps li { display: flex; gap: 7px; align-items: flex-start; padding: 7px 8px; border-radius: 10px; background: #f3f5f1; color: #5b6b5f; font-size: 12px; line-height: 1.25; }
+#designer .des-steps { list-style: none; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 8px 0 10px; padding: 0; }
+.des-steps li { cursor: pointer; transition: background .15s; display: flex; gap: 7px; align-items: flex-start; padding: 7px 8px; border-radius: 10px; background: #f3f5f1; color: #5b6b5f; font-size: 12px; line-height: 1.25; }
 .des-steps li b { flex: none; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: #d9e1d8; color: #33463a; font-size: 11px; }
 .des-steps li span { display: flex; flex-direction: column; font-weight: 600; }
 .des-steps li small { font-weight: 400; font-size: 10.5px; opacity: .85; }
@@ -721,3 +721,14 @@ body.evolving #right-rail, body.evolving #left-rail { display: none; }
   background: rgba(247, 131, 54, 0.95); color: #fff; font-size: 15px; font-weight: 700; box-shadow: 0 4px 14px rgba(0,0,0,.35); opacity: .9; transition: transform .15s, opacity .15s; }
 #designer .des-play span { font-size: 13px; }
 #designer .des-play:hover { opacity: 1; transform: scale(1.05); background: #f78336; }
+.des-steps li:not(.now):hover { background: #e2ebe1; }
+.des-steps li.flash { box-shadow: 0 0 0 2px #f78336; }
+#designer .flash-target { animation: flashring 1.2s ease-out 1; }
+@keyframes flashring { 0% { box-shadow: 0 0 0 0 rgba(247,131,54,.9); } 100% { box-shadow: 0 0 0 10px rgba(247,131,54,0); } }
+
+#designer .des-replay { display: flex; align-items: center; gap: 8px; margin: 6px 0 2px; }
+#designer .des-replay button { width: 32px; height: 28px; padding: 0; justify-content: center; border-radius: 8px; background: #1f3d2e; color: #fff; border: 0; font-size: 12px; }
+#designer .des-replay input[type=range] { flex: 1; accent-color: #f78336; padding: 0; border: 0; background: none; }
+#designer .des-clock { font-size: 11.5px; font-variant-numeric: tabular-nums; color: var(--muted); min-width: 92px; text-align: right; }
+#designer .des-legend { display: flex; flex-wrap: wrap; gap: 3px 10px; font-size: 10.5px; color: var(--muted); align-items: center; margin-bottom: 4px; }
+#designer .des-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: -6px; }

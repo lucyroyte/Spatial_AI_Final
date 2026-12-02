@@ -5,7 +5,7 @@
 // Automated: for a number of epochs, make two variations, run them and the
 // current environment on the same conditions, keep the best, repeat.
 // Every environment runs in a web worker, so the park keeps animating.
-import { baseEnv, designSpace, mutate, randomEnv, seeded, DESIGN } from './designer.js';
+import { baseEnv, designSpace, mutate, randomEnv, seeded, DESIGN, REPLAY_EVERY } from './designer.js';
 import { drawParkBase } from './monitor.js';
 
 const $ = (id) => document.getElementById(id);
@@ -60,19 +60,50 @@ export function setupDesigner({ model, openInPark, preview, toast }) {
   const withTest = (env) => { const t = test(); return { ...env, visitors: t.visitors, rain: t.rain, seed: SEED }; };
   async function evaluate(item, steps = test().steps) {
     const r = await run(withTest(item.env), steps);
-    item.score = r.score; item.heat = r.heat; item.test = steps === test().steps ? testKey() : null; item.seed = SEED;
+    item.score = r.score; item.heat = r.heat; item.tracks = tracks(r.frames); item.test = steps === test().steps ? testKey() : null; item.seed = SEED;
     tried.push({ n: tried.length + 1, ...item, env: withTest(item.env) });
-    if (tried.length > 80) delete tried[tried.length - 81].heat;
+    if (tried.length > 80) { delete tried[tried.length - 81].heat; delete tried[tried.length - 81].tracks; }
     renderTried();
     return item;
   }
 
+  // A replay's frames as one track per agent: its kind and its position in
+  // each frame (null before it arrives or after it leaves).
+  function tracks(frames) {
+    if (!frames) return null;
+    const by = new Map();
+    frames.forEach((f, t) => {
+      for (let i = 0; i < f.length; i += 4) {
+        let tr = by.get(f[i]);
+        if (!tr) { tr = { kind: f[i + 1], pts: new Array(frames.length).fill(null) }; by.set(f[i], tr); }
+        tr.pts[t] = [f[i + 2], f[i + 3]];
+      }
+    });
+    return { n: frames.length, list: [...by.values()] };
+  }
+  const TRACK_COLORS = ['rgba(251, 113, 133, 0.55)', 'rgba(250, 204, 21, 0.8)', 'rgba(56, 189, 248, 0.8)', 'rgba(167, 139, 250, 0.85)'];
+  const DOT_COLORS = ['#fb7185', '#facc15', '#38bdf8', '#a78bfa'];
+
   // ---------- drawing ----------
-  function drawMap(canvas, item, parent) {
+  // t: a replay frame to draw (trails so far, and where everyone is), or
+  // null for the finished run (where agents walked, as a heat map).
+  function drawMap(canvas, item, parent, t = null) {
     const g = canvas.getContext('2d');
     const T = drawParkBase(g, L, W, H, 8);
     const s = T.s, cell = L.cell * 2;
-    if (item.heat) {
+    if (t != null && item.tracks) {
+      g.lineWidth = 1.3; g.lineJoin = 'round';
+      for (const tr of item.tracks.list) {
+        g.strokeStyle = TRACK_COLORS[tr.kind]; g.beginPath();
+        let pen = false;
+        for (let k = 0; k <= t; k++) {
+          const q = tr.pts[k];
+          if (!q) { pen = false; continue; }
+          if (pen) g.lineTo(T.X(q[0]), T.Y(q[1])); else { g.moveTo(T.X(q[0]), T.Y(q[1])); pen = true; }
+        }
+        g.stroke();
+      }
+    } else if (item.heat) {
       let max = 0;
       for (const v of item.heat) if (v > max) max = v;
       const lm = Math.log1p(max || 1);
@@ -111,6 +142,13 @@ export function setupDesigner({ model, openInPark, preview, toast }) {
     });
     const c = model.center.position;
     g.strokeStyle = '#facc15'; g.lineWidth = 2; g.beginPath(); g.arc(T.X(c.x), T.Y(c.y), 5, 0, Math.PI * 2); g.stroke();
+    if (t != null && item.tracks) {
+      for (const tr of item.tracks.list) {
+        const q = tr.pts[t]; if (!q) continue;
+        g.fillStyle = DOT_COLORS[tr.kind]; g.beginPath(); g.arc(T.X(q[0]), T.Y(q[1]), tr.kind ? 3.4 : 2.6, 0, Math.PI * 2); g.fill();
+        if (tr.kind) { g.strokeStyle = '#0b1220'; g.lineWidth = 1; g.stroke(); }
+      }
+    }
   }
 
   // The numbered guide at the top: which step the designer is on.
@@ -125,6 +163,58 @@ export function setupDesigner({ model, openInPark, preview, toast }) {
     $('des-next').textContent = p ? '↻ Run again with the new test' : 'Neither: try two more';
   }
   for (const id of ['des-steps', 'des-visitors', 'des-rain']) $(id).addEventListener('change', pending);
+  // Each step in the guide jumps to its control and points at it.
+  function point(el) {
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.classList.remove('flash-target'); void el.offsetWidth; el.classList.add('flash-target');
+  }
+  for (const li of document.querySelectorAll('#des-guide li')) li.addEventListener('click', () => {
+    if (document.querySelector('#designer [data-tab="manual"]:not(.on)')) showTab('manual');
+    const k = Number(li.dataset.step);
+    const card = $(`card-${shown === 'b' ? 'b' : 'a'}`);
+    if (k === 1) { point($('des-steps')); $('des-steps').focus(); }
+    if (k === 2) point($('des-next'));
+    if (k === 3) { point(card.querySelector('[data-show]')); }
+    if (k === 4) point(card.querySelector('[data-keep]') || $('des-next'));
+    if (k === 5) point(card.querySelector('.des-go'));
+  });
+
+  // ---------- replay ----------
+  // The cards on screen replay together on one clock, so A and B, which run
+  // the same visitors, can be watched side by side.
+  const replay = { t: null, playing: false, raf: 0, last: 0 };
+  const clockAt = (t) => { const m = 6 * 60 + t * REPLAY_EVERY; return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
+  const replayCards = () => [...document.querySelectorAll('#designer .des-card')].filter((c) => c.offsetParent && c._item && c._item.tracks);
+  function drawReplay() {
+    for (const c of replayCards()) {
+      const n = c._item.tracks.n, t = replay.t == null ? null : Math.min(replay.t, n - 1);
+      drawMap(c.querySelector('canvas'), c._item, parentOf(c._opts.key), t);
+      const r = c.querySelector('[data-scrub]'); if (r) r.value = t ?? n - 1;
+      const k = c.querySelector('.des-clock'); if (k) k.textContent = t == null ? `${clockAt(n - 1)} · all trails` : clockAt(t);
+      const b = c.querySelector('[data-replay]'); if (b) b.textContent = replay.playing ? '❚❚' : '▶';
+    }
+  }
+  function stopReplay(toEnd) {
+    replay.playing = false; cancelAnimationFrame(replay.raf);
+    if (toEnd) replay.t = null;
+    drawReplay();
+  }
+  function playReplay() {
+    const cards = replayCards(); if (!cards.length) return;
+    const n = Math.max(...cards.map((c) => c._item.tracks.n));
+    if (replay.t == null || replay.t >= n - 1) replay.t = 0;
+    replay.playing = true; replay.last = performance.now();
+    const tick = (now) => {
+      if (!replay.playing) return;
+      // About 12 seconds for the whole run.
+      replay.t = Math.min(n - 1, replay.t + ((now - replay.last) / 12000) * n); replay.last = now;
+      const whole = replay.t; replay.t = Math.floor(whole); drawReplay(); replay.t = whole;
+      if (whole >= n - 1) { stopReplay(true); return; }
+      replay.raf = requestAnimationFrame(tick);
+    };
+    replay.raf = requestAnimationFrame(tick);
+  }
 
   // Which card's layout is on the 3D park, and what it is compared with.
   let shown = null;
@@ -149,6 +239,8 @@ export function setupDesigner({ model, openInPark, preview, toast }) {
       <div class="des-change">${item.change}</div>
       <button class="des-show${shown === opts.key ? ' on' : ''}" data-show="${opts.key}">${shown === opts.key ? '● On the 3D park now' : '◎ Show on the 3D park'}</button>
       <div class="des-map"><canvas width="${W}" height="${H}"></canvas><button class="des-play" data-open="${opts.key}" title="Load this layout into the park and press Play">▶<span>Play in the park</span></button></div>
+      ${item.tracks ? `<div class="des-replay"><button data-replay title="Replay the test run on the map">${replay.playing ? '❚❚' : '▶'}</button><input type="range" min="0" max="${item.tracks.n - 1}" value="${replay.t ?? item.tracks.n - 1}" data-scrub aria-label="Time in the test run"><span class="des-clock">${clockAt(replay.t ?? item.tracks.n - 1)}</span></div>
+      <div class="des-legend"><i style="background:${DOT_COLORS[0]}"></i>visitors <i style="background:${DOT_COLORS[1]}"></i>mowers <i style="background:${DOT_COLORS[2]}"></i>stewards <i style="background:${DOT_COLORS[3]}"></i>skimmers</div>` : ''}
       <div class="des-env">${signs} signposts · closed: ${closed} · $${item.env.budget}k budget</div>
       ${sc ? `<div class="des-scores">
         <div><span>Visitors</span>${bar(sc.visitors)}<b>${sc.visitors}</b><small>${sc.places}% of places seen, ${sc.onTime}% on time, ${sc.left} visits</small></div>
@@ -156,7 +248,8 @@ export function setupDesigner({ model, openInPark, preview, toast }) {
         <div><span>Spent</span>${bar(sc.spent / 3.2, 'cost')}<b>$${sc.spent}k</b><small>${sc.robots.mower} mowers, ${sc.robots.steward} stewards, ${sc.robots.skimmer} skimmers, ${sc.signs} signs</small></div>
       </div>` : '<div class="des-scores muted"><div class="des-wait"><i></i></div>Running the park with this layout (about 20 s)…</div>'}
       <div class="des-actions">${opts.keep ? `<button data-keep="${opts.keep}" class="primary" ${sc ? '' : 'disabled'} title="Make two new variations from this one">✓ Keep this one</button>` : ''}<button data-open="${opts.key}" class="des-go" title="Load this layout into the park and start time">▶ Run in park</button></div>`;
-    drawMap(el.querySelector('canvas'), item, parentOf(opts.key));
+    el._opts = opts;
+    drawMap(el.querySelector('canvas'), item, parentOf(opts.key), replay.t);
     el.classList.toggle('on', shown === opts.key);
     el._item = item;
   }
@@ -177,6 +270,7 @@ export function setupDesigner({ model, openInPark, preview, toast }) {
     busy = true; round++;
     const a = mutate(current.env, space, rand), b = mutate(current.env, space, rand);
     roundTest = testKey(); pending(); step(2);
+    stopReplay(true);
     pair = {
       parent: current.env,
       a: { env: a.env, change: a.change, label: `Round ${round} · A` },
@@ -287,9 +381,16 @@ export function setupDesigner({ model, openInPark, preview, toast }) {
       if (it) { open(false); openInPark(withTest(it.env), it.label); }
       return;
     }
+    const rb = ev.target.closest('[data-replay]');
+    if (rb) { if (replay.playing) { replay.playing = false; cancelAnimationFrame(replay.raf); replay.t = Math.floor(replay.t); drawReplay(); } else playReplay(); return; }
     const sb = ev.target.closest('[data-show]'); if (sb) return show(sb.dataset.show, true);
     const cd = ev.target.closest('.des-card');
     if (cd && cd.id.startsWith('card-') && !ev.target.closest('button')) show(cd.id.slice(5), true);
+  });
+  $('designer').addEventListener('input', (ev) => {
+    const r = ev.target.closest('[data-scrub]'); if (!r) return;
+    replay.playing = false; cancelAnimationFrame(replay.raf);
+    replay.t = Number(r.value); drawReplay();
   });
   $('des-next').addEventListener('click', () => newRound());
   $('des-restart').addEventListener('click', () => {
