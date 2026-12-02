@@ -815,8 +815,8 @@ function renderLive() {
   $('live-who').textContent = `· ${who}`;
   $('lv-cost').textContent = c && Number.isFinite(c.total) ? money(c.total) : '$0';
   $('lv-co2').textContent = c && Number.isFinite(c.co2) ? `${Math.round(c.co2)} kg` : '0 kg';
-  const d = model.dayShares();
-  $('lv-lawns').textContent = model.day.steps ? `${Math.round(d.lawns * 100)}%` : '–';
+  // Lawn area in good shape right now: mown, not worn out, not flooded, no litter.
+  $('lv-lawns').textContent = `${Math.round(model.presentable().lawnShare * 100)}%`;
   $('lv-litter').textContent = model.litter.length;
   $('live-card').style.setProperty('--tone', model.workforce === 'humans' ? '#1f5fd1' : '#d4561c');
   // Robot-only controls step aside while a human crew keeps the park.
