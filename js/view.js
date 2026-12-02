@@ -1490,6 +1490,69 @@ export class View {
     this.distGoal.position.copy(w(d.to.x, d.to.y, 1));
   }
 
+  // Evolve preview: show one environment's layout on the 3D park, with what
+  // changed from its parent marked (signposts added or removed, lawns closed
+  // or opened), and fly to the changes. null clears it.
+  setEnvPreview(p) {
+    const k = this.knowledge;
+    if (this.envGroup) {
+      for (const o of this.envLabels || []) { o.element.remove(); this.scene.remove(o); }
+      this.scene.remove(this.envGroup);
+      this.envGroup.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+    }
+    this.envGroup = null; this.envLabels = [];
+    if (!p) { k.signOverride = null; return; }
+    const m = this.model, all = m.allSignposts;
+    k.signOverride = new Set(all.filter((_, i) => p.env.signs[i]).map((sp) => sp.id));
+    const g = this.envGroup = new THREE.Group();
+    g.renderOrder = 7;
+    const marks = [];
+    const ring = (x, y, r, color) => {
+      const mesh = new THREE.Mesh(new THREE.RingGeometry(r * 0.72, r, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color, depthTest: false, transparent: true, opacity: 0.95, side: THREE.DoubleSide }));
+      mesh.position.copy(w(x, y, 2)); g.add(mesh);
+    };
+    const tag = (x, y, text, cls) => {
+      const el = document.createElement('div');
+      el.className = `env-mark ${cls}`; el.textContent = text;
+      const o = new CSS2DObject(el); o.position.copy(w(x, y, 26));
+      this.scene.add(o); this.envLabels.push(o);
+    };
+    const par = p.parent;
+    all.forEach((sp, i) => {
+      const now = !!p.env.signs[i], was = par ? !!par.signs[i] : now;
+      if (now === was) return;
+      ring(sp.x, sp.y, 40, now ? '#16a34a' : '#dc2626');
+      tag(sp.x, sp.y, `${now ? '+' : '×'} Signpost ${i + 1}`, now ? 'add' : 'remove');
+      marks.push(sp);
+    });
+    const closed = new Set(p.env.closed), wasClosed = new Set(par ? par.closed : p.env.closed);
+    for (const l of m.lawns) {
+      const c = closed.has(l.id), was = wasClosed.has(l.id);
+      if (!c && !was) continue;
+      const a = l.anchor;
+      if (c !== was) { ring(a.x, a.y, 70, c ? '#dc2626' : '#16a34a'); tag(a.x, a.y, `${c ? 'Closed' : 'Opened'}: ${l.name}`, c ? 'remove' : 'add'); marks.push(a); }
+      else { ring(a.x, a.y, 60, '#f59e0b'); tag(a.x, a.y, `Closed: ${l.name}`, 'keep'); }
+    }
+    this.scene.add(g);
+    if (!p.fly) return;
+    if (!marks.length) { this.flyBack(); return; }
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const q of marks) { x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); }
+    const span = Math.max(x1 - x0, y1 - y0);
+    this.flyToPoint((x0 + x1) / 2, (y0 + y1) / 2, Math.max(1100, span * 1.6 + 600));
+  }
+  flyToPoint(x, y, dist = 400, pitch = 0.75) {
+    this.follow = this.pendingFly = null;
+    const cam = this.camera.position, tgt = this.controls.target;
+    if (!this.flyHome) this.flyHome = { pos: cam.clone(), tgt: tgt.clone() };
+    const to = w(x, y, 0);
+    const dir = cam.clone().sub(tgt).setY(0);
+    if (dir.lengthSq() < 1e-6) dir.set(0, 0, 1);
+    dir.normalize().multiplyScalar(dist * Math.cos(pitch));
+    const pos = to.clone().add(dir); pos.y = to.y + dist * Math.sin(pitch);
+    this.fly = { from: { pos: cam.clone(), tgt: tgt.clone() }, to: { pos, tgt: to }, t0: performance.now(), dur: 1100 };
+  }
+
   // Area cameras: one fixed camera per area, drawn into the matching cell of
   // the camera grid (cells are see-through holes over the canvas).
   setAreaCams(cells) {

@@ -143,8 +143,9 @@ export class KnowledgeLayer {
     if (key !== this.lastKey || this.t > 0.4) { this.t = 0; this.lastKey = key; this.paint(agent); }
     this.drawCone(agent);
     this.drawAgentExtras(this.mode === 'agent' ? agent : null, scale);
-    const up = new Set(this.model.signposts.map((sp) => sp.id));
-    this.signs.children.forEach((g) => { g.visible = up.has(g.userData.ref.id); g.scale.setScalar(Math.min(3, scale)); });
+    const up = this.signOverride || new Set(this.model.signposts.map((sp) => sp.id));
+    const big = this.signOverride ? 2.2 : 1;
+    this.signs.children.forEach((g) => { g.visible = up.has(g.userData.ref.id); g.scale.setScalar(Math.min(3, scale) * big); });
   }
 
   // Fill the overlay texture for the current mode.

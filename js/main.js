@@ -56,118 +56,6 @@ function select(ref) {
 }
 
 // ---------- attribute panel ----------
-function describe(e) {
-  const rows = [], flags = [];
-  const k = e.kind;
-  if (k === 'person') {
-    const ps = e.personality;
-    rows.push(['Position', pt(e)], ['Activity', e.activity + (e.goal?.type === 'activity' ? ` (going to ${e.goal.activity})` : '')],
-      ['Location', regionName(e.location)], ['Dog', e.dogId || 'none'],
-      ['Litters', ps.litterbug > 0.5 ? 'often' : ps.litterbug > 0.15 ? 'sometimes' : 'rarely'],
-      ['Breaks fences', ps.fenceHopper > 0.5 ? 'often' : ps.fenceHopper > 0.15 ? 'sometimes' : 'rarely'],
-      ['Feeds the ducks', ps.duckFeeder ? 'yes' : 'no']);
-    if (e.dogId) rows.push(['Picks up poop', ps.picksUpPoop ? 'yes' : 'no'], ['Lets dog in the woods', ps.letsDogInWoods ? 'yes' : 'no']);
-    rows.push(['Reports problems', ps.reporter ? 'yes, like calling 311' : 'no']);
-    if (e.plan) {
-      const pl = e.plan, used = model.time - pl.startT;
-      const goals = pl.goals.map((g) => `${pl.done.includes(g) ? '✓' : '○'} ${model.place(g)?.label || g}${!pl.done.includes(g) && e.mind.byKey.has(g) ? ' (knows where)' : ''}`).join(' · ');
-      const status = { exploring: 'exploring to find places', heading: `heading to ${e.mind.byKey.get(pl.target)?.label || 'a place'}`, returning: `going back to ${e.mind.byKey.get('start')?.label || 'the start'}` }[pl.status];
-      rows.push(['Goals', goals], ['Plan', status], ['Time', `${used} of ${pl.budget} min`], ['Walked', `${Math.round(pl.distance).toLocaleString()} ft`],
-        ['Knows', `${fmt((e.mind.known / model.kcells) * 100, 1)}% of the park · ${e.mind.landmarks.length} landmarks`],
-        ['Has seen', `${e.mind.others.size} other agents nearby`]);
-      if (pl.told) flags.push([`Got directions ${pl.told} time${pl.told > 1 ? 's' : ''}`]);
-    }
-    if (e.goal?.type === 'boat') flags.push(e.waitingBoat ? ['Waiting: lake overflowing', true] : ['Heading to boat landing']);
-    if (e.evacuating) flags.push(['Moving to dry or open ground']);
-    if (e.stranded) flags.push(['Stranded by flooding', true]);
-    return { title: `Person ${e.id}`, rows, flags };
-  }
-  if (k === 'dog') {
-    const o = model.person(e.ownerId);
-    rows.push(['Position', pt(e)], ['Owner', e.ownerId], ['Distance to owner', o ? `${fmt(Math.hypot(o.x - e.x, o.y - e.y))} ft (max 6)` : '—'], ['Location', regionName(e.location)],
-      ['Digs holes', e.personality.digger ? 'yes' : 'no']);
-    return { title: `Dog ${e.id}`, rows, flags };
-  }
-  if (k === 'boat') {
-    rows.push(['Position', pt(e)], ['Heading', `${fmt(((90 - (e.heading * 180) / Math.PI) % 360 + 360) % 360, 0)}°`], ['Speed', `${fmt(e.speed)} ft/step`],
-      ['Rowers', `${e.rowers.length} (${e.rowers.join(', ')})`], ['State', e.state === 'returning' ? 'returning to landing' : 'rowing']);
-    return { title: `Boat ${e.id}`, rows, flags };
-  }
-  if (k === 'lawn') {
-    const people = model.peopleIn(e.id).length, dogs = model.dogsIn(e.id).length;
-    rows.push(['Grass height', inches(e.grassHeight)], ['Wear', `${fmt(e.wear)}%`], ['Area', `${Math.round(e.area).toLocaleString()} sq ft`],
-      ['Elevation', Number.isFinite(e.elevationFt) ? `${e.elevation} · ${Math.round(e.elevationFt)} ft` : e.elevation], ['Standing water', inches(e.standingWater)], ['Status', e.status + (e.status === 'reseeding' && !e.pendingReseed ? ` (${e.reseedTimer} steps left)` : '')],
-      ['People / dogs', `${people} / ${dogs} (max ${model.lawnCapacity(e)} people)`], ['Boundary', `${e.boundary.length}-point polygon`]);
-    if (e.grassHeight > RULES.NEEDS_MOWING) flags.push(['Needs mowing']);
-    if (e.wear > RULES.NEEDS_RESEEDING) flags.push(['Needs reseeding', true]);
-    if (e.overflow) flags.push(['Flooded by lake overflow', true]);
-    else if (e.standingWater > RULES.PERSON_MAX_WATER) flags.push(['Over 3″ of water: closed to people', true]);
-    const mower = model.mowers.find((m) => m.targetLawn === e.id);
-    if (mower) flags.push([`${mower.id} ${mower.state}${mower.note ? ` · ${mower.note}` : ''}`]);
-    return { title: e.name, rows, flags };
-  }
-  if (k === 'path') {
-    rows.push(['Width', `${e.width} ft`], ['Elevation', Number.isFinite(e.elevationFt) ? `${e.elevation} · ${Math.round(e.elevationFt)} ft` : e.elevation], ['Standing water', inches(e.standingWater)], ['Boundary', `${e.boundary.length}-point polygon`],
-      ['Borders', [...model.layout.adj[e.id]].map(regionName).join(', ')]);
-    if (e.overflow) flags.push(['Flooded by lake overflow', true]);
-    else if (e.standingWater > RULES.PERSON_MAX_WATER) flags.push(['Over 3″ of water: closed to people', true]);
-    return { title: e.name, rows, flags };
-  }
-  if (k === 'woods') {
-    const broken = model.fences.filter((f) => f.status === 'broken').length;
-    rows.push(['Area', `${Math.round(e.area).toLocaleString()} sq ft`], ['Weed cover', `${fmt(e.weedCover)}%`], ['Fence segments', `${model.fences.length} (${broken} broken)`],
-      ['People inside', model.peopleIn('woods').length], ['Robots inside', model.stewards.filter((s) => s.location === 'woods').length]);
-    return { title: e.name, rows, flags };
-  }
-  if (k === 'lake') {
-    rows.push(['Area', `${Math.round(e.area).toLocaleString()} sq ft`], ['Water level', `${e.waterLevel >= 0 ? '+' : ''}${inches(e.waterLevel)} vs rim`],
-      ['Duckweed cover', `${fmt(model.duckweedCover())}% (average of ${model.layout.grid.cells.length} cells)`], ['Boats', model.boats.length],
-      ['Floating litter', model.litter.filter((l) => l.location === 'lake').length]);
-    if (model.lakeOverflowing()) flags.push(['Overflowing: boats cannot launch', true]);
-    return { title: e.name, rows, flags };
-  }
-  if (k === 'fence') {
-    rows.push(['Status', e.status], ['Position', `${pt(e.a)} → ${pt(e.b)}`], ['Length', `${fmt(Math.hypot(e.b.x - e.a.x, e.b.y - e.a.y))} ft`]);
-    const s = model.stewards.find((x) => x.target?.type === 'fence' && x.target.id === e.id);
-    if (s) flags.push([`${s.id} ${s.state}${s.note ? ` · ${s.note}` : ''}`]);
-    return { title: `Fence segment ${e.id}`, rows, flags };
-  }
-  if (k === 'gate') {
-    rows.push(['Position', pt(e.position)], ['Used by', 'steward robots only']);
-    return { title: e.name, rows, flags };
-  }
-  if (k === 'landing') {
-    rows.push(['Position', pt(e.position)], ['Connects', `${regionName(e.pathId)} ↔ The Lake`]);
-    if (model.lakeOverflowing()) flags.push(['Lake overflowing: no launches', true]);
-    return { title: e.name, rows, flags };
-  }
-  if (k === 'litter') {
-    rows.push(['Type', e.type === 'hole' ? 'hole dug by a dog' : e.type === 'poop' ? 'dog poop' : 'trash'], ['Position', pt(e)], ['Location', regionName(e.location)]);
-    return { title: `${e.type === 'hole' ? 'Hole' : e.type === 'poop' ? 'Dog poop' : 'Litter'} ${e.id}`, rows, flags };
-  }
-  if (k === 'center') {
-    const here = model.robots().filter((r) => r.state === 'docked' || r.state === 'charging');
-    rows.push(['Position', pt(e.position)], ['Skimmer dock', pt(e.dock)], ['Robots here', here.length ? here.map((r) => `${r.id} (${r.state})`).join(', ') : 'none'],
-      ['Fleet', `${model.robots().length} robots, $${model.fleetCost() / 1000}k of $${model.budget / 1000}k`], ['Charging', `${RULES.BATTERY.charge}% per minute`]);
-    flags.push(['Click the building or press M for the robot monitor']);
-    return { title: e.name, rows, flags };
-  }
-  if (k === 'mower' || k === 'steward' || k === 'skimmer') {
-    rows.push(['Position', pt(e)], ['State', e.state + (e.recalled && e.state !== 'docked' ? ' (being parked)' : '')], ['Battery', `${fmt(e.battery, 0)}%`], ['Price', `$${e.price / 1000}k`]);
-    if (k === 'steward') rows.push(['Role', { general: 'general (fences, litter, weeds)', fence: 'fence fixer', litter: 'litter picker', weeds: 'weeder' }[e.role]]);
-    if (k === 'mower') rows.push(['Target lawn', e.targetLawn ? `${regionName(e.targetLawn)} (${e.task})` : 'none']);
-    if (k === 'steward') rows.push(['Target', !e.target ? 'none' : e.target.type === 'woods' ? 'The Ramble (weeding)' : `${e.target.type === 'fence' ? 'Fence' : 'Litter'} ${e.target.id}`]);
-    if (k === 'skimmer') rows.push(['Target', !e.target ? 'none' : e.target.type === 'litter' ? `Floating litter ${e.target.id}` : `Duckweed cell ${model.layout.grid.cells[e.target.id].id} (${fmt(model.duckweed[e.target.id], 0)}%)`]);
-    if (k !== 'skimmer') rows.push(['Location', regionName(e.location)]);
-    rows.push(['Doing', model.taskText(e)], ['Driven', `${Math.round(e.distance).toLocaleString()} ft`]);
-    if (e.mind) rows.push(['Knows', `${fmt((e.mind.known / model.kcells) * 100, 1)}% of the park · ${e.mind.landmarks.length} landmarks`], ['Has seen', `${e.mind.others.size} other agents nearby`]);
-    if (e.note) flags.push([e.note]);
-    const names = { mower: 'Mower robot', steward: 'Steward robot', skimmer: 'Skimmer robot' };
-    return { title: `${names[k]} ${e.id}`, rows, flags };
-  }
-  return { title: e.id, rows, flags };
-}
-
 // The toolbar's actions for a selected thing, repeated in its panel.
 const CONTEXT_ACTIONS = {
   person: [['addDog', 'Add dog'], ['changeActivity', 'Change activity'], ['goBoating', 'Go boating'], ['dropLitter', 'Drop litter'], ['removePerson', 'Remove']],
@@ -187,6 +75,11 @@ function renderActions(e) {
 }
 
 function renderInspector() {
+  const open = new Set([...document.querySelectorAll('#insp-body details[open] > summary')].map((x) => x.textContent));
+  renderInspectorInner();
+  for (const d of document.querySelectorAll('#insp-body details')) if (open.has(d.querySelector('summary')?.textContent)) d.open = true;
+}
+function renderInspectorInner() {
   const e = selected();
   renderActions(e);
   $('insp-close').hidden = !e;
@@ -197,17 +90,155 @@ function renderInspector() {
     return;
   }
   if (e.kind === 'person' && e.plan) { renderPerson(e); return; }
-  view.setDistance(null);
-  $('inspector').classList.remove('person');
-  const d = describe(e);
-  $('insp-kind').textContent = d.title;
-  const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
-  $('insp-body').innerHTML = `<table>${d.rows.map(([a, b]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}</table>` +
-    d.flags.map(([t, bad]) => `<span class="flag${bad ? ' bad' : ''}">${esc(t)}</span>`).join('') +
-    (FLY_DIST[e.kind] ? (view.follow?.id === e.id
-      ? '<button class="know-btn" data-zoom="out">Zoom back out (Esc)</button>'
-      : '<button class="know-btn" data-zoom="in">Zoom in and follow (double-click)</button>') : '') +
-    (e.mind ? `<button class="know-btn${view.knowledge.mode === 'agent' ? ' on' : ''}" data-know>${view.knowledge.mode === 'agent' ? 'Hide what they know' : 'Show what they know'}</button>` : '');
+  renderCard(e);
+}
+
+// Every other kind of thing gets the same sectioned panel as a visitor:
+// where it is, what it is doing, and its state, with details folded away.
+const ftx = (v) => `${Math.round(v).toLocaleString()} ft`;
+const ROBOT_NAMES = { mower: 'Mower robot', steward: 'Steward robot', skimmer: 'Skimmer robot' };
+function whereRows(p, loc) {
+  const L = model.layout, c = L.cellAt(p);
+  const rows = [];
+  if (loc !== undefined) rows.push(['Place', loc]);
+  rows.push(['Coordinates', `${fmt(p.x, 0)}, ${fmt(p.y, 0)} ft`]);
+  if (c >= 0) rows.push(['Grid cell', `col ${c % L.cols}, row ${Math.floor(c / L.cols)}`]);
+  return rows;
+}
+const pct = (v) => ({ bar: Math.max(0, Math.min(100, v)) });
+function robotTarget(r) {
+  const m = model;
+  if (r.state === 'returning') { const h = m.home(r); return { label: 'Base', p: h }; }
+  if (r.kind === 'mower' && r.targetLawn) { const l = m.byId[r.targetLawn]; return { label: l.name, p: l.anchor }; }
+  if (r.kind === 'steward' && r.target) {
+    if (r.target.type === 'fence') { const f = m.fences.find((x) => x.id === r.target.id); return f && { label: `Fence ${f.id}`, p: { x: (f.a.x + f.b.x) / 2, y: (f.a.y + f.b.y) / 2 } }; }
+    if (r.target.type === 'woods') { const q = r.route.length ? r.route[r.route.length - 1] : r; return { label: 'Weeds in the Ramble', p: q }; }
+    const l = m.litter.find((x) => x.id === r.target.id); return l && { label: `Litter ${l.id}`, p: l };
+  }
+  if (r.kind === 'skimmer' && r.target) {
+    if (r.target.type === 'litter') { const l = m.litter.find((x) => x.id === r.target.id); return l && { label: `Floating litter ${l.id}`, p: l }; }
+    const c = m.layout.grid.cells[r.target.id];
+    return { label: `Duckweed ${c.id} (${fmt(m.duckweed[r.target.id], 0)}%)`, p: c };
+  }
+  return null;
+}
+function knowSection(e) {
+  if (!e.mind) return null;
+  const k = (e.mind.known / model.kcells) * 100;
+  return { h: 'What they know', rows: [['Park seen', `${fmt(k, 1)}%`], { bar: k, cls: 'b-know' }, ['Landmarks', e.mind.landmarks.length], ['Others met', e.mind.others.size]] };
+}
+function cardFor(e) {
+  const k = e.kind, S = [], flags = [];
+  let title = e.name || e.id, badge = null, dist = null;
+  const water = (v) => [['Standing water', inches(v)]];
+  if (k === 'mower' || k === 'steward' || k === 'skimmer') {
+    title = `${ROBOT_NAMES[k]} ${e.id}`;
+    badge = e.state + (e.recalled && e.state !== 'docked' ? ' · parking' : '');
+    S.push({ h: 'Where', rows: whereRows(e, k === 'skimmer' ? 'The Lake' : regionName(e.location)) });
+    const t = robotTarget(e);
+    const job = [['Doing', model.taskText(e)]];
+    if (k === 'steward') job.push(['Role', { general: 'fences, litter, weeds', fence: 'fence fixer', litter: 'litter picker', weeds: 'weeder' }[e.role]]);
+    S.push({ h: 'Job', rows: job });
+    const straight0 = t && t.p ? Math.hypot(t.p.x - e.x, t.p.y - e.y) : 0;
+    if (t && t.p && straight0 > 6) {
+      const straight = Math.hypot(t.p.x - e.x, t.p.y - e.y);
+      let route = null;
+      if (e.route && e.route.length) { route = 0; let a = e; for (const b of e.route) { route += Math.hypot(b.x - a.x, b.y - a.y); a = b; } }
+      dist = { from: e, to: t.p, route: e.route || [] };
+      const rows = [[['ln dash'], 'Straight line', ftx(straight)]];
+      if (route != null && route > straight * 1.02) rows.push([['ln solid'], 'Its route', ftx(route)]);
+      S.push({ h: `To ${t.label}`, rows });
+    }
+    S.push({ h: 'Battery', rows: [['Charge', `${fmt(e.battery, 0)}%`], { bar: e.battery, cls: e.battery < 25 ? 'b-low' : 'b-ok' }, ['Driven', ftx(e.distance)]] });
+    const kn = knowSection(e); if (kn) S.push(kn);
+    if (e.price) S.push({ h: 'Details', fold: true, rows: [['Price', `$${e.price / 1000}k`]] });
+    if (e.note) flags.push([e.note]);
+  } else if (k === 'person') {
+    const ps = e.personality, often = (v) => (v > 0.5 ? 'often' : v > 0.15 ? 'sometimes' : 'rarely');
+    title = `Person ${e.id}`; badge = e.activity;
+    S.push({ h: 'Where', rows: whereRows(e, regionName(e.location)) });
+    S.push({ h: 'Habits', fold: true, rows: [['Litters', often(ps.litterbug)], ['Breaks fences', often(ps.fenceHopper)], ['Feeds the ducks', ps.duckFeeder ? 'yes' : 'no'], ['Reports problems', ps.reporter ? 'yes' : 'no'], ['Dog', e.dogId || 'none']] });
+  } else if (k === 'dog') {
+    const o = model.person(e.ownerId);
+    title = `Dog ${e.id}`;
+    S.push({ h: 'Where', rows: whereRows(e, regionName(e.location)) });
+    if (o) { dist = { from: e, to: o, route: [] }; S.push({ h: `Owner ${e.ownerId}`, rows: [[['ln dash'], 'Distance', `${fmt(Math.hypot(o.x - e.x, o.y - e.y))} ft`], ['Leash', 'stays within 6 ft']] }); }
+    S.push({ h: 'Habits', fold: true, rows: [['Digs holes', e.personality.digger ? 'yes' : 'no']] });
+  } else if (k === 'boat') {
+    title = `Boat ${e.id}`; badge = e.state === 'returning' ? 'returning' : 'rowing';
+    S.push({ h: 'Where', rows: whereRows(e, 'The Lake') });
+    S.push({ h: 'Moving', rows: [['Heading', `${fmt(((90 - (e.heading * 180) / Math.PI) % 360 + 360) % 360, 0)}°`], ['Speed', `${fmt(e.speed)} ft/step`], ['Rowers', e.rowers.join(', ') || 'none']] });
+  } else if (k === 'lawn') {
+    badge = e.status;
+    const people = model.peopleIn(e.id).length, dogs = model.dogsIn(e.id).length, cap = model.lawnCapacity(e);
+    S.push({ h: 'Where', rows: [...whereRows(e.anchor), ['Area', `${Math.round(e.area).toLocaleString()} sq ft`], ['Elevation', Number.isFinite(e.elevationFt) ? `${Math.round(e.elevationFt)} ft` : e.elevation]] });
+    S.push({ h: 'Condition', rows: [['Grass height', inches(e.grassHeight)], { bar: (e.grassHeight / RULES.NEEDS_MOWING) * 70, cls: e.grassHeight > RULES.NEEDS_MOWING ? 'b-low' : 'b-ok' }, ['Wear', `${fmt(e.wear)}%`], { bar: e.wear, cls: e.wear > RULES.NEEDS_RESEEDING ? 'b-low' : 'b-warn' }, ...water(e.standingWater)] });
+    S.push({ h: 'Use', rows: [['People', `${people} of ${cap}`], { bar: cap ? (people / cap) * 100 : 0, cls: 'b-know' }, ['Dogs', dogs]] });
+    if (e.status === 'reseeding' && !e.pendingReseed) flags.push([`Reseeding: ${e.reseedTimer} min left`]);
+    if (e.grassHeight > RULES.NEEDS_MOWING) flags.push(['Needs mowing']);
+    if (e.wear > RULES.NEEDS_RESEEDING) flags.push(['Needs reseeding', true]);
+    if (e.overflow) flags.push(['Flooded by lake overflow', true]);
+    else if (e.standingWater > RULES.PERSON_MAX_WATER) flags.push(['Over 3″ of water: closed to people', true]);
+    const mower = model.mowers.find((m) => m.targetLawn === e.id);
+    if (mower) flags.push([`${mower.id} ${mower.state}${mower.note ? ` · ${mower.note}` : ''}`]);
+  } else if (k === 'path') {
+    S.push({ h: 'Where', rows: [['Width', `${e.width} ft`], ['Elevation', Number.isFinite(e.elevationFt) ? `${Math.round(e.elevationFt)} ft` : e.elevation], ['Borders', [...model.layout.adj[e.id]].map(regionName).join(', ')]] });
+    S.push({ h: 'Condition', rows: water(e.standingWater) });
+    if (e.overflow) flags.push(['Flooded by lake overflow', true]);
+    else if (e.standingWater > RULES.PERSON_MAX_WATER) flags.push(['Over 3″ of water: closed to people', true]);
+  } else if (k === 'woods') {
+    const broken = model.fences.filter((f) => f.status === 'broken').length;
+    S.push({ h: 'Condition', rows: [['Weed cover', `${fmt(e.weedCover)}%`], { bar: e.weedCover, cls: e.weedCover > 50 ? 'b-low' : 'b-warn' }, ['Broken fences', `${broken} of ${model.fences.length}`]] });
+    S.push({ h: 'Inside now', rows: [['People', model.peopleIn('woods').length], ['Robots', model.stewards.filter((s) => s.location === 'woods').length], ['Area', `${Math.round(e.area).toLocaleString()} sq ft`]] });
+  } else if (k === 'lake') {
+    const lvl = e.waterLevel;
+    S.push({ h: 'Water', rows: [['Level', `${lvl >= 0 ? '+' : ''}${inches(lvl)} vs rim`], ['Duckweed', `${fmt(model.duckweedCover())}%`], { bar: model.duckweedCover(), cls: model.duckweedCover() > 35 ? 'b-low' : 'b-warn' }] });
+    S.push({ h: 'On the water', rows: [['Boats', model.boats.length], ['Floating litter', model.litter.filter((l) => l.location === 'lake').length], ['Area', `${Math.round(e.area).toLocaleString()} sq ft`]] });
+    if (model.lakeOverflowing()) flags.push(['Overflowing: boats cannot launch', true]);
+  } else if (k === 'fence') {
+    title = `Fence ${e.id}`; badge = e.status;
+    const mid = { x: (e.a.x + e.b.x) / 2, y: (e.a.y + e.b.y) / 2 };
+    S.push({ h: 'Where', rows: [...whereRows(mid), ['Length', `${fmt(Math.hypot(e.b.x - e.a.x, e.b.y - e.a.y))} ft`]] });
+    const st = model.stewards.find((x) => x.target?.type === 'fence' && x.target.id === e.id);
+    if (st) flags.push([`${st.id} ${st.state}${st.note ? ` · ${st.note}` : ''}`]);
+  } else if (k === 'gate') {
+    S.push({ h: 'Where', rows: [...whereRows(e.position), ['Used by', 'steward robots only']] });
+  } else if (k === 'landing') {
+    S.push({ h: 'Where', rows: [...whereRows(e.position), ['Connects', `${regionName(e.pathId)} ↔ The Lake`]] });
+    if (model.lakeOverflowing()) flags.push(['Lake overflowing: no launches', true]);
+  } else if (k === 'litter') {
+    title = `${e.type === 'hole' ? 'Hole' : e.type === 'poop' ? 'Dog poop' : 'Litter'} ${e.id}`;
+    S.push({ h: 'Where', rows: whereRows(e, regionName(e.location)) });
+    S.push({ h: 'What', rows: [['Type', e.type === 'hole' ? 'hole dug by a dog' : e.type === 'poop' ? 'dog poop' : 'trash']] });
+  } else if (k === 'center') {
+    const here = model.robots().filter((r) => r.state === 'docked' || r.state === 'charging');
+    S.push({ h: 'Where', rows: [...whereRows(e.position), ['Skimmer dock', `${fmt(e.dock.x, 0)}, ${fmt(e.dock.y, 0)} ft`]] });
+    S.push({ h: 'Fleet', rows: [['Robots', model.robots().length], ['Spent', `$${model.fleetCost() / 1000}k of $${model.budget / 1000}k`], { bar: (model.fleetCost() / model.budget) * 100, cls: 'b-warn' }, ['Here now', here.length ? here.map((r) => r.id).join(', ') : 'none'], ['Charging', `${RULES.BATTERY.charge}% per minute`]] });
+    flags.push(['Click the building or press M for the monitor']);
+  }
+  return { title, badge, sections: S, flags, dist };
+}
+function renderCard(e) {
+  const c = cardFor(e);
+  const esc = (s) => String(s).replace(/[&<>]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[ch]));
+  view.setDistance(c.dist);
+  $('inspector').classList.add('person');
+  $('insp-kind').innerHTML = `${esc(c.title)}${c.badge ? ` <i class="act gen">${esc(c.badge)}</i>` : ''}`;
+  const following = view.follow?.id === e.id, knowing = view.knowledge.mode === 'agent';
+  const btns = [];
+  if (FLY_DIST[e.kind]) btns.push(`<button data-zoom="${following ? 'out' : 'in'}">${following ? 'Zoom out' : 'Follow'}</button>`);
+  if (e.mind) btns.push(`<button data-know class="${knowing ? 'on' : ''}">${knowing ? 'Hide their map' : 'Their map'}</button>`);
+  const row = (r) => {
+    if (!Array.isArray(r)) return `<div class="pbar ${r.cls || ''}"><i style="width:${Math.max(0, Math.min(100, r.bar))}%"></i></div>`;
+    if (Array.isArray(r[0])) return `<div class="pv-row"><span><i class="${r[0][0]}"></i>${esc(r[1])}</span><b>${esc(r[2])}</b></div>`;
+    return `<div class="pv-row"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`;
+  };
+  $('insp-body').innerHTML =
+    (btns.length ? `<div class="pv-btns${btns.length === 1 ? ' one' : ''}">${btns.join('')}</div>` : '') +
+    (c.flags.length ? `<div class="pv-flags">${c.flags.map(([t, bad]) => `<span class="flag${bad ? ' bad' : ''}">${esc(t)}</span>`).join('')}</div>` : '') +
+    c.sections.map((sec) => sec.fold
+      ? `<details class="pv"><summary>${esc(sec.h)}</summary>${sec.rows.map(row).join('')}</details>`
+      : `<section class="pv"><h4>${esc(sec.h)}</h4>${sec.rows.map(row).join('')}</section>`).join('');
 }
 
 function renderLog() {
@@ -398,6 +429,7 @@ $('about-back').addEventListener('click', () => aboutStep(1));
 setAbout(true);
 const designer = setupDesigner({
   model, toast,
+  preview(p) { view.setInsets(84, p ? 440 : 84); view.setEnvPreview(p); if (!p) view.flyBack(); },
   openInPark(env, label) {
     model.reset(env);
     $('budget').value = model.budget / 1000;

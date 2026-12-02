@@ -24,7 +24,7 @@
       <button id="stage-explore" class="on" aria-pressed="true" title="Watch the park">Explore</button>
       <button id="stage-rvp" aria-pressed="false" aria-controls="rvp" title="Robots vs. People: three simulated weeks with a human crew and with the robot fleet, compared">Results</button>
       <button id="stage-perceive" aria-pressed="false" title="See what visitors and robots know (K for the selected one)">Perceive</button>
-      <button id="btn-design" class="primary" aria-controls="designer" aria-expanded="false" title="Generate, compare and evolve park layouts">Evolve</button>
+      <button id="btn-design" class="primary" aria-controls="designer" aria-expanded="false" title="Compare park layouts and see them in 3D">Evolve</button>
     </nav>
     <label class="overlay" id="perceive-controls" hidden>Overlay <select id="overlay"></select></label>
     <div class="tb-right">
@@ -313,43 +313,46 @@
     </div>
   </section>
 
-  <section id="designer" class="sheet wide" hidden aria-label="Environment designer">
+  <section id="designer" class="sheet dock" hidden aria-label="Evolve the park">
     <div class="panel-head">
-      <span>Environment designer</span>
-      <button id="designer-close" aria-label="Close the designer">×</button>
+      <span>Evolve the park</span>
+      <button id="designer-close" aria-label="Close">×</button>
     </div>
     <div class="sheet-body">
-      <p class="muted des-intro">You are the designer. An environment is which of the 32 signposts stand (green dots), which lawns are closed (red), and the total budget: signposts cost $2k each and the rest buys robots. Each environment is scored by running it: half for visitors (places seen, on time), half for the park (time presentable), minus 0.04 points per $1k spent. Red shading on the maps is where agents walked.</p>
-      <div class="des-settings">
-        <label>Test run <select id="des-steps"><option value="120">2 hours</option><option value="240" selected>4 hours</option><option value="480">8 hours</option></select></label>
-        <label>Visitors <input id="des-visitors" type="number" min="5" max="80" value="30"></label>
-        <label>Weather <select id="des-rain"><option value="dry">dry</option><option value="shower">a shower at 7:30</option><option value="storm">a storm at 8:00</option></select></label>
-      </div>
       <div class="des-tabs" role="tablist">
-        <button data-tab="manual" class="on" role="tab">Choose side by side</button>
-        <button data-tab="auto" role="tab">Evolve automatically</button>
+        <button data-tab="manual" class="on" role="tab">Side by side</button>
+        <button data-tab="auto" role="tab">Automatic</button>
       </div>
+      <details class="des-test">
+        <summary><span id="des-test-sum">Test: 4 h · 30 visitors · dry</span></summary>
+        <div class="des-settings">
+          <label>Run <select id="des-steps"><option value="120">2 hours</option><option value="240" selected>4 hours</option><option value="480">8 hours</option></select></label>
+          <label>Visitors <input id="des-visitors" type="number" min="5" max="80" value="30"></label>
+          <label>Weather <select id="des-rain"><option value="dry">dry</option><option value="shower">a shower at 7:30</option><option value="storm">a storm at 8:00</option></select></label>
+        </div>
+        <p class="muted small">Every layout runs with the same visitors and weather. Score: half visitors, half park, minus a little per $1k spent.</p>
+      </details>
       <div id="des-manual">
-        <p id="des-man-note" class="muted"></p>
-        <div class="des-pair"><div class="des-card" id="card-a"></div><div class="des-card" id="card-b"></div></div>
-        <div class="des-row"><button id="des-next" title="Two new variations of the current environment">Neither: try two more</button>
-          <span class="muted">or start over from</span> <select id="des-from"><option value="example">the example park</option><option value="random">a random park</option></select> <button id="des-restart">Start over</button></div>
+        <p id="des-man-note" class="muted small"></p>
+        <div class="des-pair"><div class="des-card" id="card-a" tabindex="0"></div><div class="des-card" id="card-b" tabindex="0"></div></div>
+        <div class="des-row"><button id="des-next" title="Two new variations of the current park">Try two more</button>
+          <select id="des-from" aria-label="Start over from"><option value="example">from the example park</option><option value="random">from a random park</option></select> <button id="des-restart">Start over</button></div>
       </div>
       <div id="des-auto" hidden>
-        <div class="des-row"><label>Epochs <input id="des-epochs" type="number" min="1" max="50" value="8"></label> <button id="des-evolve" class="primary">Evolve</button> <span id="des-progress" class="muted">Each epoch makes two variations of the current environment, runs them on the same visitors and weather, and keeps whichever of the three scores best.</span></div>
-        <div class="des-pair">
-          <div class="des-card" id="card-best"><p class="muted">The best environment so far shows here.</p></div>
-          <div class="des-chartbox"><canvas id="des-chart" width="420" height="170" aria-label="Score by epoch"></canvas>
-            <p class="muted small">Line: the kept environment's score. Yellow: the parent. Grey: its two variations.</p>
-            <ul id="des-epochs-list"></ul></div>
-        </div>
+        <div class="des-row"><label>Rounds <input id="des-epochs" type="number" min="1" max="50" value="8"></label> <button id="des-evolve" class="primary">Evolve</button></div>
+        <p id="des-progress" class="muted small">Each round tries two variations and keeps the best of three.</p>
+        <div class="des-chartbox"><canvas id="des-chart" width="420" height="150" aria-label="Score by round"></canvas>
+          <p class="muted small">Line: the kept park's score. Yellow: the parent. Grey: its two variations.</p></div>
+        <div class="des-card" id="card-best" tabindex="0"><p class="muted">The best park so far shows here.</p></div>
+        <ul id="des-epochs-list"></ul>
       </div>
-      <h3>How we got here</h3>
-      <ol id="des-lineage"></ol>
-      <details><summary>Every environment run (<span id="des-tried-n">0</span>)</summary>
-        <table id="des-tried"><thead><tr><th>#</th><th>Environment</th><th>Change</th><th>Score</th><th>Visitors</th><th>Park</th><th>Spent</th></tr></thead><tbody></tbody></table>
+      <details class="des-more">
+        <summary>How we got here</summary>
+        <ol id="des-lineage"></ol>
+        <p class="muted small">Every layout run (<span id="des-tried-n">0</span>)</p>
+        <table id="des-tried"><thead><tr><th>#</th><th>Layout</th><th>Change</th><th>Score</th><th>Visitors</th><th>Park</th><th>Spent</th></tr></thead><tbody></tbody></table>
+        <button id="des-download">Download results (JSON)</button>
       </details>
-      <button id="des-download">Download results (JSON)</button>
     </div>
   </section>
 

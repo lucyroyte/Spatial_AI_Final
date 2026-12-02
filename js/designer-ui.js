@@ -6,17 +6,14 @@
 // current environment on the same conditions, keep the best, repeat.
 // Every environment runs in a web worker, so the park keeps animating.
 import { baseEnv, designSpace, mutate, randomEnv, seeded, DESIGN } from './designer.js';
-import { drawParkBase } from './monitor.js';
 
 const $ = (id) => document.getElementById(id);
-const W = 320, H = 300;
 
-export function setupDesigner({ model, openInPark, toast }) {
+export function setupDesigner({ model, openInPark, preview, toast }) {
   const L = model.layout;
   const space = designSpace(model);
   const lawnName = Object.fromEntries(space.lawns.map((l) => [l.id, l.name]));
   const rand = seeded(424242);
-  const kcols = Math.ceil(L.cols / 2);
 
   // ---------- workers ----------
   const POOL = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 4) - 1));
@@ -67,60 +64,32 @@ export function setupDesigner({ model, openInPark, toast }) {
     return item;
   }
 
-  // ---------- drawing ----------
-  function drawMap(canvas, item) {
-    const g = canvas.getContext('2d');
-    const T = drawParkBase(g, L, W, H, 8);
-    const s = T.s, cell = L.cell * 2;
-    if (item.heat) {
-      let max = 0;
-      for (const v of item.heat) if (v > max) max = v;
-      const lm = Math.log1p(max || 1);
-      for (let k = 0; k < item.heat.length; k++) {
-        const v = item.heat[k];
-        if (!v) continue;
-        const x = L.x0 + (k % kcols) * cell, y = L.y0 + Math.floor(k / kcols) * cell;
-        g.fillStyle = `rgba(251, 113, 133, ${0.15 + 0.85 * Math.log1p(v) / lm})`;
-        g.fillRect(T.X(x), T.Y(y + cell), Math.max(1, cell * s), Math.max(1, cell * s));
-      }
-    }
-    // Closed lawns: hatched in red.
-    g.strokeStyle = '#ef4444'; g.lineWidth = 1.5;
-    for (const id of item.env.closed) {
-      const l = model.layout.byId[id];
-      for (const poly of l.polygons) {
-        g.beginPath();
-        for (const ring of poly) ring.forEach((p, i) => (i ? g.lineTo(T.X(p.x), T.Y(p.y)) : g.moveTo(T.X(p.x), T.Y(p.y))));
-        g.fillStyle = 'rgba(239, 68, 68, 0.35)'; g.fill('evenodd'); g.stroke();
-      }
-    }
-    // Signposts: green when standing, a faint ring where one could go.
-    space.signs.forEach((sp, i) => {
-      g.beginPath(); g.arc(T.X(sp.x), T.Y(sp.y), item.env.signs[i] ? 3.2 : 2.4, 0, Math.PI * 2);
-      if (item.env.signs[i]) { g.fillStyle = '#4ade80'; g.fill(); g.strokeStyle = '#052e16'; g.lineWidth = 1; g.stroke(); }
-      else { g.strokeStyle = 'rgba(226, 232, 240, 0.45)'; g.lineWidth = 1; g.stroke(); }
-    });
-    const c = model.center.position;
-    g.strokeStyle = '#facc15'; g.lineWidth = 2; g.beginPath(); g.arc(T.X(c.x), T.Y(c.y), 5, 0, Math.PI * 2); g.stroke();
-  }
-
+  // ---------- cards ----------
   const bar = (v, cls = '') => `<span class="bar"><i class="${cls}" style="width:${Math.max(0, Math.min(100, v))}%"></i></span>`;
+  // Which card's layout is on the 3D park, and what it is compared with.
+  let shown = null;
+  function show(key, fly = true) {
+    const it = key === 'best' ? current : pair && pair[key];
+    if (!it) return;
+    shown = key;
+    const parent = key === 'best' ? baseEnv(model) : pair.parent;
+    preview({ env: it.env, parent, fly });
+    for (const c of document.querySelectorAll('#designer .des-card')) c.classList.toggle('on', c.id === `card-${key}`);
+  }
   function card(el, item, opts = {}) {
-    const sc = item.score, signs = item.env.signs.filter(Boolean).length;
-    const closed = item.env.closed.map((id) => lawnName[id]).join(', ') || 'none';
+    const sc = item.score;
     const vs = opts.vs && sc && opts.vs.score ? sc.total - opts.vs.score.total : null;
+    const chips = String(item.change).split(/, | and /).filter(Boolean).map((c) => `<span class="chg ${/^(removed|closed)/.test(c) ? 'minus' : /^(added|opened)/.test(c) ? 'plus' : ''}">${c}</span>`).join('');
     el.innerHTML = `
       <div class="des-card-head"><b>${item.label}</b>${sc ? `<span class="des-total">${sc.total.toFixed(1)}${vs != null ? `<small class="${vs >= 0 ? 'up' : 'down'}">${vs >= 0 ? '+' : ''}${vs.toFixed(1)}</small>` : ''}</span>` : '<span class="des-run">running…</span>'}</div>
-      <div class="des-change">${item.change}</div>
-      <canvas width="${W}" height="${H}"></canvas>
-      <div class="des-env">${signs} signposts · closed: ${closed} · $${item.env.budget}k budget</div>
+      <div class="des-change">${chips}</div>
       ${sc ? `<div class="des-scores">
-        <div><span>Visitors</span>${bar(sc.visitors)}<b>${sc.visitors}</b><small>${sc.places}% of places seen, ${sc.onTime}% on time, ${sc.left} visits</small></div>
-        <div><span>Park</span>${bar(sc.park)}<b>${sc.park}</b><small>presentable: lawns ${sc.lawns}%, woods ${sc.woods}%, lake ${sc.lake}%</small></div>
-        <div><span>Spent</span>${bar(sc.spent / 3.2, 'cost')}<b>$${sc.spent}k</b><small>${sc.robots.mower} mowers, ${sc.robots.steward} stewards, ${sc.robots.skimmer} skimmers, ${sc.signs} signs</small></div>
-      </div>` : '<div class="des-scores muted">Running the park with this layout…</div>'}
-      <div class="des-actions">${opts.keep ? `<button data-keep="${opts.keep}" ${sc ? '' : 'disabled'}>Keep this one</button>` : ''}<button data-open="${opts.key}">Open in park</button></div>`;
-    drawMap(el.querySelector('canvas'), item);
+        <div title="${sc.places}% of places seen, ${sc.onTime}% on time, ${sc.left} visits"><span>Visitors</span>${bar(sc.visitors)}<b>${sc.visitors}</b></div>
+        <div title="Presentable: lawns ${sc.lawns}%, woods ${sc.woods}%, lake ${sc.lake}%"><span>Park</span>${bar(sc.park)}<b>${sc.park}</b></div>
+        <div title="${sc.robots.mower} mowers, ${sc.robots.steward} stewards, ${sc.robots.skimmer} skimmers, ${sc.signs} signs"><span>Spent</span>${bar(sc.spent / 3.2, 'cost')}<b>$${sc.spent}k</b></div>
+      </div>` : '<div class="des-scores muted small">Running this layout…</div>'}
+      <div class="des-actions">${opts.keep ? `<button data-keep="${opts.keep}" class="primary" ${sc ? '' : 'disabled'}>Keep this one</button>` : ''}<button data-open="${opts.key}" title="Load this layout into the live park">Run in park</button></div>`;
+    el.classList.toggle('on', shown === opts.key);
     el._item = item;
   }
 
@@ -140,15 +109,17 @@ export function setupDesigner({ model, openInPark, toast }) {
     busy = true; round++;
     const a = mutate(current.env, space, rand), b = mutate(current.env, space, rand);
     pair = {
+      parent: current.env,
       a: { env: a.env, change: a.change, label: `Round ${round} · A` },
       b: { env: b.env, change: b.change, label: `Round ${round} · B` },
     };
-    $('des-man-note').textContent = `Round ${round}: two variations of ${current.label.toLowerCase()}, each run for ${test().steps / 60} hours with the same ${test().visitors} visitors and ${test().rain === 'dry' ? 'dry weather' : `a ${test().rain}`}, so any difference comes from the layout.`;
+    $('des-man-note').textContent = `Round ${round}: two changes to ${current.label.toLowerCase()}. Click a card to see it on the park.`;
     card($('card-a'), pair.a, { key: 'a' }); card($('card-b'), pair.b, { key: 'b' });
+    show('a');
     try {
       await Promise.all([evaluate(pair.a), evaluate(pair.b), scoreCurrent()]);
       card($('card-a'), pair.a, { key: 'a', keep: 'a', vs: current }); card($('card-b'), pair.b, { key: 'b', keep: 'b', vs: current });
-      $('des-man-note').textContent += ` The small number is the change from the environment they came from (${current.score.total.toFixed(1)}).`;
+      $('des-man-note').textContent = `Round ${round}: before ${current.score.total.toFixed(1)}. Click a card to see it on the park.`;
     } catch (err) { toast(err.message); }
     busy = false;
   }
@@ -169,15 +140,21 @@ export function setupDesigner({ model, openInPark, toast }) {
 
   // ---------- automated: epochs ----------
   const epochs = [];
+  let autoRunning = false;
   async function evolve() {
-    if (busy) { stopAuto = true; return; }
-    busy = true; stopAuto = false;
+    if (autoRunning) { stopAuto = true; return; }
+    if (busy) {
+      // A side-by-side round is still running; start once it is done.
+      $('des-progress').textContent = 'Waiting for the side-by-side round to finish…';
+      while (busy) await new Promise((r) => setTimeout(r, 300));
+    }
+    busy = autoRunning = true; stopAuto = false;
     const n = Math.max(1, Math.min(50, Number($('des-epochs').value) || 8));
     $('des-evolve').textContent = 'Stop';
     for (let e = 1; e <= n && !stopAuto; e++) {
       const k = epochs.length + 1;
-      $('des-progress').textContent = `Epoch ${e} of ${n}: running two variations…`;
-      const kids = [mutate(current.env, space, rand), mutate(current.env, space, rand)].map((m, i) => ({ env: m.env, change: m.change, label: `Epoch ${k} · ${'AB'[i]}` }));
+      $('des-progress').textContent = `Round ${e} of ${n}: running two variations…`;
+      const kids = [mutate(current.env, space, rand), mutate(current.env, space, rand)].map((m, i) => ({ env: m.env, change: m.change, label: `Round ${k} · ${'AB'[i]}` }));
       try { await Promise.all([scoreCurrent(), ...kids.map((it) => evaluate(it))]); } catch (err) { toast(err.message); break; }
       const parent = current;
       const best = [parent, ...kids].sort((x, y) => y.score.total - x.score.total)[0];
@@ -185,10 +162,11 @@ export function setupDesigner({ model, openInPark, toast }) {
       if (best !== parent) { lineage.push(`${best.label}: ${best.change} → ${best.score.total.toFixed(1)}`); current = { ...best, label: `${best.label} (kept)` }; }
       renderLineage(); drawChart(); renderEpochs();
       card($('card-best'), current, { key: 'best' });
+      show('best');
     }
-    $('des-progress').textContent = stopAuto ? 'Stopped.' : `Done: ${epochs.length} epochs, ${epochs.length * 2} variations run.`;
+    $('des-progress').textContent = stopAuto ? 'Stopped.' : `Done: ${epochs.length} rounds, ${epochs.length * 2} variations run. The park shows what changed from the example.`;
     $('des-evolve').textContent = 'Evolve';
-    busy = false;
+    busy = autoRunning = false;
   }
   function drawChart() {
     const c = $('des-chart'), g = c.getContext('2d'), w = c.width, h = c.height, pad = 28;
@@ -202,13 +180,13 @@ export function setupDesigner({ model, openInPark, toast }) {
     g.strokeStyle = cs.getPropertyValue('--border'); g.lineWidth = 1;
     g.fillStyle = cs.getPropertyValue('--muted'); g.font = '11px system-ui, sans-serif';
     for (const v of [lo, (lo + hi) / 2, hi]) { g.beginPath(); g.moveTo(pad, Y(v)); g.lineTo(w - 6, Y(v)); g.stroke(); g.fillText(v.toFixed(0), 2, Y(v) + 4); }
-    g.fillText('epoch', w - 40, h - 3);
+    g.fillText('round', w - 40, h - 3);
     epochs.forEach((e, i) => e.scores.forEach((v, j) => { g.fillStyle = j ? 'rgba(148, 163, 184, 0.7)' : 'rgba(250, 204, 21, 0.9)'; g.beginPath(); g.arc(X(i), Y(v), 2.6, 0, 7); g.fill(); }));
     g.strokeStyle = cs.getPropertyValue('--accent'); g.lineWidth = 2.2; g.beginPath();
     epochs.forEach((e, i) => (i ? g.lineTo(X(i), Y(e.best)) : g.moveTo(X(i), Y(e.best)))); g.stroke();
   }
   function renderEpochs() {
-    $('des-epochs-list').innerHTML = epochs.slice().reverse().map((e) => `<li><b>Epoch ${e.k}</b>: ${e.best.toFixed(1)} · ${e.kept === 'parent' ? 'no variation beat the parent' : e.change}</li>`).join('');
+    $('des-epochs-list').innerHTML = epochs.slice().reverse().map((e) => `<li><b>Round ${e.k}</b>: ${e.best.toFixed(1)} · ${e.kept === 'parent' ? 'no variation beat the parent' : e.change}</li>`).join('');
   }
 
   // ---------- wiring ----------
@@ -216,15 +194,19 @@ export function setupDesigner({ model, openInPark, toast }) {
     for (const o of document.querySelectorAll('#designer [data-tab]')) o.classList.toggle('on', o.dataset.tab === tab);
     $('des-manual').hidden = tab !== 'manual';
     $('des-auto').hidden = tab !== 'auto';
-    if (tab === 'auto' && current.score) card($('card-best'), { ...current, label: `Current: ${current.label}` }, { key: 'best' });
-    if (tab === 'manual' && !round && !busy) newRound();
+    if (tab === 'auto' && current.score) { card($('card-best'), { ...current, label: `Current: ${current.label}` }, { key: 'best' }); show('best'); }
+    if (tab === 'manual') { if (!round && !busy) newRound(); else if (pair) show(shown === 'b' ? 'b' : 'a'); }
   }
-  function open(show = true, tab) {
-    $('designer').hidden = !show;
-    $('btn-design').classList.toggle('on', show);
-    $('btn-design').setAttribute('aria-expanded', String(show));
-    if (show) showTab(tab || document.querySelector('#designer [data-tab].on')?.dataset.tab || 'manual');
+  function open(on = true, tab) {
+    $('designer').hidden = !on;
+    document.body.classList.toggle('evolving', on);
+    $('btn-design').classList.toggle('on', on);
+    $('btn-design').setAttribute('aria-expanded', String(on));
+    if (on) showTab(tab || document.querySelector('#designer [data-tab].on')?.dataset.tab || 'manual');
+    else { shown = null; preview(null); }
   }
+  function sumTest() { const t = test(); $('des-test-sum').textContent = `Test: ${t.steps / 60} h · ${t.visitors} visitors · ${t.rain === 'dry' ? 'dry' : t.rain}`; }
+  for (const id of ['des-steps', 'des-visitors', 'des-rain']) $(id).addEventListener('change', sumTest);
   $('btn-design').addEventListener('click', () => open($('designer').hidden));
   $('designer-close').addEventListener('click', () => open(false));
   for (const b of document.querySelectorAll('#designer [data-tab]')) b.addEventListener('click', () => showTab(b.dataset.tab));
@@ -234,8 +216,11 @@ export function setupDesigner({ model, openInPark, toast }) {
     if (ob) {
       const k = ob.dataset.open;
       const it = k === 'best' ? current : pair && pair[k];
-      if (it) { openInPark(withTest(it.env), it.label); open(false); }
+      if (it) { open(false); openInPark(withTest(it.env), it.label); }
+      return;
     }
+    const cd = ev.target.closest('.des-card');
+    if (cd && cd.id.startsWith('card-') && !ev.target.closest('button')) show(cd.id.slice(5));
   });
   $('des-next').addEventListener('click', () => newRound());
   $('des-restart').addEventListener('click', () => {
