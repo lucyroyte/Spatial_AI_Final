@@ -5,14 +5,13 @@
 // Automated: for a number of epochs, make two variations, run them and the
 // current environment on the same conditions, keep the best, repeat.
 // Every environment runs in a web worker, so the park keeps animating.
-import { baseEnv, designSpace, mutate, randomEnv, seeded, DESIGN } from './designer.js';
+import { baseEnv, designSpace, mutate, randomEnv, seeded, DESIGN, REPLAY_EVERY } from './designer.js';
 import { drawParkBase } from './monitor.js';
-import { RULES } from './model.js';
 
 const $ = (id) => document.getElementById(id);
 const W = 320, H = 300;
 
-export function setupDesigner({ model, openInPark, toast }) {
+export function setupDesigner({ model, openInPark, preview, toast }) {
   const L = model.layout;
   const space = designSpace(model);
   const lawnName = Object.fromEntries(space.lawns.map((l) => [l.id, l.name]));
@@ -61,19 +60,50 @@ export function setupDesigner({ model, openInPark, toast }) {
   const withTest = (env) => { const t = test(); return { ...env, visitors: t.visitors, rain: t.rain, seed: SEED }; };
   async function evaluate(item, steps = test().steps) {
     const r = await run(withTest(item.env), steps);
-    item.score = r.score; item.heat = r.heat; item.test = steps === test().steps ? testKey() : null; item.seed = SEED;
+    item.score = r.score; item.heat = r.heat; item.tracks = tracks(r.frames); item.test = steps === test().steps ? testKey() : null; item.seed = SEED;
     tried.push({ n: tried.length + 1, ...item, env: withTest(item.env) });
-    if (tried.length > 80) delete tried[tried.length - 81].heat;
+    if (tried.length > 80) { delete tried[tried.length - 81].heat; delete tried[tried.length - 81].tracks; }
     renderTried();
     return item;
   }
 
+  // A replay's frames as one track per agent: its kind and its position in
+  // each frame (null before it arrives or after it leaves).
+  function tracks(frames) {
+    if (!frames) return null;
+    const by = new Map();
+    frames.forEach((f, t) => {
+      for (let i = 0; i < f.length; i += 4) {
+        let tr = by.get(f[i]);
+        if (!tr) { tr = { kind: f[i + 1], pts: new Array(frames.length).fill(null) }; by.set(f[i], tr); }
+        tr.pts[t] = [f[i + 2], f[i + 3]];
+      }
+    });
+    return { n: frames.length, list: [...by.values()] };
+  }
+  const TRACK_COLORS = ['rgba(251, 113, 133, 0.55)', 'rgba(250, 204, 21, 0.8)', 'rgba(56, 189, 248, 0.8)', 'rgba(167, 139, 250, 0.85)'];
+  const DOT_COLORS = ['#fb7185', '#facc15', '#38bdf8', '#a78bfa'];
+
   // ---------- drawing ----------
-  function drawMap(canvas, item) {
+  // t: a replay frame to draw (trails so far, and where everyone is), or
+  // null for the finished run (where agents walked, as a heat map).
+  function drawMap(canvas, item, parent, t = null) {
     const g = canvas.getContext('2d');
     const T = drawParkBase(g, L, W, H, 8);
     const s = T.s, cell = L.cell * 2;
-    if (item.heat) {
+    if (t != null && item.tracks) {
+      g.lineWidth = 1.3; g.lineJoin = 'round';
+      for (const tr of item.tracks.list) {
+        g.strokeStyle = TRACK_COLORS[tr.kind]; g.beginPath();
+        let pen = false;
+        for (let k = 0; k <= t; k++) {
+          const q = tr.pts[k];
+          if (!q) { pen = false; continue; }
+          if (pen) g.lineTo(T.X(q[0]), T.Y(q[1])); else { g.moveTo(T.X(q[0]), T.Y(q[1])); pen = true; }
+        }
+        g.stroke();
+      }
+    } else if (item.heat) {
       let max = 0;
       for (const v of item.heat) if (v > max) max = v;
       const lm = Math.log1p(max || 1);
@@ -101,8 +131,107 @@ export function setupDesigner({ model, openInPark, toast }) {
       if (item.env.signs[i]) { g.fillStyle = '#4ade80'; g.fill(); g.strokeStyle = '#052e16'; g.lineWidth = 1; g.stroke(); }
       else { g.strokeStyle = 'rgba(226, 232, 240, 0.45)'; g.lineWidth = 1; g.stroke(); }
     });
+    // What changed from the parent: a red cross where a signpost was taken
+    // away, a green ring where one was added.
+    if (parent) space.signs.forEach((sp, i) => {
+      if (!!item.env.signs[i] === !!parent.signs[i]) return;
+      const x = T.X(sp.x), y = T.Y(sp.y);
+      g.lineWidth = 2.5;
+      if (item.env.signs[i]) { g.strokeStyle = '#4ade80'; g.beginPath(); g.arc(x, y, 8, 0, Math.PI * 2); g.stroke(); }
+      else { g.strokeStyle = '#f87171'; g.beginPath(); g.moveTo(x - 6, y - 6); g.lineTo(x + 6, y + 6); g.moveTo(x + 6, y - 6); g.lineTo(x - 6, y + 6); g.stroke(); }
+    });
     const c = model.center.position;
     g.strokeStyle = '#facc15'; g.lineWidth = 2; g.beginPath(); g.arc(T.X(c.x), T.Y(c.y), 5, 0, Math.PI * 2); g.stroke();
+    if (t != null && item.tracks) {
+      for (const tr of item.tracks.list) {
+        const q = tr.pts[t]; if (!q) continue;
+        g.fillStyle = DOT_COLORS[tr.kind]; g.beginPath(); g.arc(T.X(q[0]), T.Y(q[1]), tr.kind ? 3.4 : 2.6, 0, Math.PI * 2); g.fill();
+        if (tr.kind) { g.strokeStyle = '#0b1220'; g.lineWidth = 1; g.stroke(); }
+      }
+    }
+  }
+
+  // The numbered guide at the top: which step the designer is on.
+  function step(n) {
+    for (const li of document.querySelectorAll('#des-guide li')) { const k = Number(li.dataset.step); li.classList.toggle('now', k === n); li.classList.toggle('done', k < n); }
+  }
+  // Changing the test only applies from the next round: say so on the button.
+  let roundTest = null;
+  function pending() {
+    const p = roundTest && roundTest !== testKey();
+    $('des-next').classList.toggle('pulse', !!p);
+    $('des-next').textContent = p ? '↻ Run again with the new test' : 'Neither: try two more';
+  }
+  for (const id of ['des-steps', 'des-visitors', 'des-rain']) $(id).addEventListener('change', pending);
+  // Each step in the guide jumps to its control and points at it.
+  function point(el) {
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.classList.remove('flash-target'); void el.offsetWidth; el.classList.add('flash-target');
+  }
+  for (const li of document.querySelectorAll('#des-guide li')) li.addEventListener('click', () => {
+    if (document.querySelector('#designer [data-tab="manual"]:not(.on)')) showTab('manual');
+    const k = Number(li.dataset.step);
+    const card = $(`card-${shown === 'b' ? 'b' : 'a'}`);
+    if (k === 1) { point($('des-steps')); $('des-steps').focus(); }
+    if (k === 2) point($('des-next'));
+    if (k === 3) { point(card.querySelector('[data-show]')); }
+    if (k === 4) point(card.querySelector('[data-keep]') || $('des-next'));
+    if (k === 5) point(card.querySelector('.des-go'));
+  });
+
+  // ---------- replay ----------
+  // The cards on screen replay together on one clock, so A and B, which run
+  // the same visitors, can be watched side by side.
+  const replay = { t: null, playing: false, raf: 0, last: 0 };
+  const clockAt = (t) => { const m = 6 * 60 + t * REPLAY_EVERY; return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
+  const replayCards = () => [...document.querySelectorAll('#designer .des-card')].filter((c) => c.offsetParent && c._item && c._item.tracks);
+  function drawReplay() {
+    for (const c of replayCards()) {
+      const n = c._item.tracks.n, t = replay.t == null ? null : Math.min(replay.t, n - 1);
+      drawMap(c.querySelector('canvas'), c._item, parentOf(c._opts.key), t);
+      const r = c.querySelector('[data-scrub]'); if (r) r.value = t ?? n - 1;
+      const k = c.querySelector('.des-clock'); if (k) k.textContent = t == null ? `${clockAt(n - 1)} · all trails` : clockAt(t);
+      const b = c.querySelector('[data-replay]'); if (b) b.textContent = replay.playing ? '❚❚' : '▶';
+    }
+  }
+  function stopReplay(toEnd) {
+    replay.playing = false; cancelAnimationFrame(replay.raf); clearTimeout(replay.hold);
+    if (toEnd) replay.t = null;
+    drawReplay();
+  }
+  function playReplay() {
+    const cards = replayCards(); if (!cards.length) return;
+    const n = Math.max(...cards.map((c) => c._item.tracks.n));
+    if (replay.t == null || replay.t >= n - 1) replay.t = 0;
+    replay.playing = true; replay.last = performance.now();
+    const tick = (now) => {
+      if (!replay.playing) return;
+      // About 12 seconds for the whole run.
+      replay.t = Math.min(n - 1, replay.t + ((now - replay.last) / 12000) * n); replay.last = now;
+      const whole = replay.t; replay.t = Math.floor(whole); drawReplay(); replay.t = whole;
+      if (whole >= n - 1) {
+        // Like a GIF: show the finished run for a moment, then loop.
+        replay.t = null; drawReplay();
+        replay.hold = setTimeout(() => { if (replay.playing) { replay.t = 0; replay.last = performance.now(); replay.raf = requestAnimationFrame(tick); } }, 2500);
+        return;
+      }
+      replay.raf = requestAnimationFrame(tick);
+    };
+    replay.raf = requestAnimationFrame(tick);
+  }
+
+  // Which card's layout is on the 3D park, and what it is compared with.
+  let shown = null;
+  const parentOf = (key) => (key === 'best' ? baseEnv(model) : pair && pair.parent);
+  function show(key, byHand = false, fly = true) {
+    const it = key === 'best' ? current : pair && pair[key];
+    if (!it) return;
+    shown = key;
+    preview({ env: it.env, parent: parentOf(key), fly });
+    for (const c of document.querySelectorAll('#designer .des-card')) c.classList.toggle('on', c.id === `card-${key}`);
+    for (const b of document.querySelectorAll('#designer [data-show]')) { const on = b.dataset.show === key; b.classList.toggle('on', on); b.textContent = on ? '● On the 3D park now' : '◎ Show on the 3D park'; }
+    if (byHand && !busy) step(4);
   }
 
   const bar = (v, cls = '') => `<span class="bar"><i class="${cls}" style="width:${Math.max(0, Math.min(100, v))}%"></i></span>`;
@@ -113,15 +242,20 @@ export function setupDesigner({ model, openInPark, toast }) {
     el.innerHTML = `
       <div class="des-card-head"><b>${item.label}</b>${sc ? `<span class="des-total">${sc.total.toFixed(1)}${vs != null ? `<small class="${vs >= 0 ? 'up' : 'down'}">${vs >= 0 ? '+' : ''}${vs.toFixed(1)}</small>` : ''}</span>` : '<span class="des-run">running…</span>'}</div>
       <div class="des-change">${item.change}</div>
-      <canvas width="${W}" height="${H}"></canvas>
+      <button class="des-show${shown === opts.key ? ' on' : ''}" data-show="${opts.key}">${shown === opts.key ? '● On the 3D park now' : '◎ Show on the 3D park'}</button>
+      <div class="des-map"><canvas width="${W}" height="${H}"></canvas></div>
+      ${item.tracks ? `<div class="des-replay"><button data-replay title="Replay the test run on the map">${replay.playing ? '❚❚' : '▶'}</button><input type="range" min="0" max="${item.tracks.n - 1}" value="${replay.t ?? item.tracks.n - 1}" data-scrub aria-label="Time in the test run"><span class="des-clock">${clockAt(replay.t ?? item.tracks.n - 1)}</span></div>
+      <div class="des-legend"><i style="background:${DOT_COLORS[0]}"></i>visitors <i style="background:${DOT_COLORS[1]}"></i>mowers <i style="background:${DOT_COLORS[2]}"></i>stewards <i style="background:${DOT_COLORS[3]}"></i>skimmers</div>` : ''}
       <div class="des-env">${signs} signposts · closed: ${closed} · $${item.env.budget}k budget</div>
       ${sc ? `<div class="des-scores">
         <div><span>Visitors</span>${bar(sc.visitors)}<b>${sc.visitors}</b><small>${sc.places}% of places seen, ${sc.onTime}% on time, ${sc.left} visits</small></div>
         <div><span>Park</span>${bar(sc.park)}<b>${sc.park}</b><small>presentable: lawns ${sc.lawns}%, woods ${sc.woods}%, lake ${sc.lake}%</small></div>
         <div><span>Spent</span>${bar(sc.spent / 3.2, 'cost')}<b>$${sc.spent}k</b><small>${sc.robots.mower} mowers, ${sc.robots.steward} stewards, ${sc.robots.skimmer} skimmers, ${sc.signs} signs</small></div>
-      </div>` : '<div class="des-scores muted">Running the park with this layout…</div>'}
-      <div class="des-actions">${opts.keep ? `<button data-keep="${opts.keep}" ${sc ? '' : 'disabled'}>Keep this one</button>` : ''}<button data-open="${opts.key}">Open in park</button></div>`;
-    drawMap(el.querySelector('canvas'), item);
+      </div>` : '<div class="des-scores muted"><div class="des-wait"><i></i></div>Running the park with this layout (about 20 s)…</div>'}
+      <div class="des-actions">${opts.keep ? `<button data-keep="${opts.keep}" class="primary" ${sc ? '' : 'disabled'} title="Make two new variations from this one">✓ Keep this one</button>` : ''}<button data-open="${opts.key}" class="des-go" title="Load this layout into the park and start time">▶ Run in park</button></div>`;
+    el._opts = opts;
+    drawMap(el.querySelector('canvas'), item, parentOf(opts.key), replay.t);
+    el.classList.toggle('on', shown === opts.key);
     el._item = item;
   }
 
@@ -140,15 +274,21 @@ export function setupDesigner({ model, openInPark, toast }) {
     if (busy) return;
     busy = true; round++;
     const a = mutate(current.env, space, rand), b = mutate(current.env, space, rand);
+    roundTest = testKey(); pending(); step(2);
+    stopReplay(true);
     pair = {
+      parent: current.env,
       a: { env: a.env, change: a.change, label: `Round ${round} · A` },
       b: { env: b.env, change: b.change, label: `Round ${round} · B` },
     };
     $('des-man-note').textContent = `Round ${round}: two variations of ${current.label.toLowerCase()}, each run for ${test().steps / 60} hours with the same ${test().visitors} visitors and ${test().rain === 'dry' ? 'dry weather' : `a ${test().rain}`}, so any difference comes from the layout.`;
     card($('card-a'), pair.a, { key: 'a' }); card($('card-b'), pair.b, { key: 'b' });
+    show('a');
     try {
       await Promise.all([evaluate(pair.a), evaluate(pair.b), scoreCurrent()]);
       card($('card-a'), pair.a, { key: 'a', keep: 'a', vs: current }); card($('card-b'), pair.b, { key: 'b', keep: 'b', vs: current });
+      step(3);
+      playReplay();
       $('des-man-note').textContent += ` The small number is the change from the environment they came from (${current.score.total.toFixed(1)}).`;
     } catch (err) { toast(err.message); }
     busy = false;
@@ -170,9 +310,15 @@ export function setupDesigner({ model, openInPark, toast }) {
 
   // ---------- automated: epochs ----------
   const epochs = [];
+  let autoRunning = false;
   async function evolve() {
-    if (busy) { stopAuto = true; return; }
-    busy = true; stopAuto = false;
+    if (autoRunning) { stopAuto = true; return; }
+    if (busy) {
+      // A side-by-side round is still running; start once it is done.
+      $('des-progress').textContent = 'Waiting for the side-by-side round to finish…';
+      while (busy) await new Promise((r) => setTimeout(r, 300));
+    }
+    busy = autoRunning = true; stopAuto = false;
     const n = Math.max(1, Math.min(50, Number($('des-epochs').value) || 8));
     $('des-evolve').textContent = 'Stop';
     for (let e = 1; e <= n && !stopAuto; e++) {
@@ -186,10 +332,12 @@ export function setupDesigner({ model, openInPark, toast }) {
       if (best !== parent) { lineage.push(`${best.label}: ${best.change} → ${best.score.total.toFixed(1)}`); current = { ...best, label: `${best.label} (kept)` }; }
       renderLineage(); drawChart(); renderEpochs();
       card($('card-best'), current, { key: 'best' });
+      show('best');
+      stopReplay(true); playReplay();
     }
     $('des-progress').textContent = stopAuto ? 'Stopped.' : `Done: ${epochs.length} epochs, ${epochs.length * 2} variations run.`;
     $('des-evolve').textContent = 'Evolve';
-    busy = false;
+    busy = autoRunning = false;
   }
   function drawChart() {
     const c = $('des-chart'), g = c.getContext('2d'), w = c.width, h = c.height, pad = 28;
@@ -212,84 +360,45 @@ export function setupDesigner({ model, openInPark, toast }) {
     $('des-epochs-list').innerHTML = epochs.slice().reverse().map((e) => `<li><b>Epoch ${e.k}</b>: ${e.best.toFixed(1)} · ${e.kept === 'parent' ? 'no variation beat the parent' : e.change}</li>`).join('');
   }
 
-  // ---------- budgets: the same park, different money ----------
-  let cmp = [];
-  const robotsBought = (sc) => sc.robots.mower + sc.robots.steward + sc.robots.skimmer;
-  async function compareBudgets() {
-    if (busy) return;
-    const budgets = ['cmp-a', 'cmp-b', 'cmp-c'].map((id) => $(id).value.trim()).filter((v) => v !== '').map(Number)
-      .filter((v) => Number.isFinite(v) && v >= 0).map((v) => Math.min(600, Math.round(v / 10) * 10));
-    if (budgets.length < 2) { toast('Enter at least two budgets to compare.'); return; }
-    busy = true;
-    $('cmp-run').disabled = true;
-    const base = baseEnv(model), signs = base.signs.filter(Boolean).length * RULES.SIGN_PRICE / 1000;
-    cmp = budgets.map((b, i) => ({ env: { ...base, budget: b + signs }, robotBudget: b, label: `${'ABC'[i]} · $${b}k for robots`, change: `the example park with $${b}k for robots` }));
-    const t = test(), steps = Number($('cmp-steps').value);
-    $('cmp-progress').textContent = `Running ${cmp.length} parks for ${steps / 60} hours each (about a minute)…`;
-    $('cmp-summary').innerHTML = '';
-    $('cmp-cards').innerHTML = cmp.map((_, i) => `<div class="des-card" id="cmp-card-${i}"></div>`).join('');
-    cmp.forEach((it, i) => card($(`cmp-card-${i}`), it, { key: `cmp${i}` }));
-    try {
-      await Promise.all(cmp.map((it, i) => evaluate(it, steps).then(() => card($(`cmp-card-${i}`), it, { key: `cmp${i}` }))));
-      renderCompare();
-      $('cmp-progress').textContent = `Each ran ${steps === 960 ? 'a full park day (6:00–22:00)' : `${steps / 60} hours`} with ${t.visitors} visitors and ${t.rain === 'dry' ? 'dry weather' : `a ${t.rain}`}. Visitors and weather are set at the top.`;
-    } catch (err) { toast(err.message); $('cmp-progress').textContent = ''; }
-    $('cmp-run').disabled = false;
-    busy = false;
-  }
-  function renderCompare() {
-    const rows = [
-      ['Robot budget', (it) => `$${it.robotBudget}k`],
-      ['Robots bought', (it) => { const r = it.score.robots, n = (k, c) => `${c} ${k}${c === 1 ? '' : 's'}`; return `${robotsBought(it.score)} (${n('mower', r.mower)}, ${n('steward', r.steward)}, ${n('skimmer', r.skimmer)})`; }],
-      ['Spent on robots', (it) => `$${it.score.spent - it.score.signs * RULES.SIGN_PRICE / 1000}k of $${it.robotBudget}k`],
-      ['Lawns presentable', (it) => `${it.score.lawns}% of the time`],
-      ['Woods presentable', (it) => `${it.score.woods}% of the time`],
-      ['Lake presentable', (it) => `${it.score.lake}% of the time`],
-      ['Park score', (it) => it.score.park],
-      ['Visitor score', (it) => it.score.visitors],
-      ['Total score', (it) => it.score.total.toFixed(1)],
-    ];
-    const head = `<tr><th></th>${cmp.map((it) => `<th>${it.label.split(' · ')[0]} · $${it.robotBudget}k</th>`).join('')}</tr>`;
-    const body = rows.map(([k, f]) => `<tr><td>${k}</td>${cmp.map((it) => `<td>${f(it)}</td>`).join('')}</tr>`).join('');
-    // What the extra money bought, each budget against the cheapest.
-    const sorted = cmp.slice().sort((x, y) => x.robotBudget - y.robotBudget), lo = sorted[0];
-    const notes = sorted.slice(1).map((it) => {
-      const dSpent = it.score.spent - lo.score.spent - (it.score.signs - lo.score.signs) * RULES.SIGN_PRICE / 1000, dPark = it.score.park - lo.score.park, dVis = it.score.visitors - lo.score.visitors;
-      const per = dPark > 0 ? ` That is about $${(dSpent / dPark).toFixed(1)}k per extra park point.` : '';
-      const sign = (v) => (v > 0 ? `+${v}` : `${v}`);
-      return `<li><b>$${it.robotBudget}k vs $${lo.robotBudget}k:</b> spends $${dSpent}k more on ${robotsBought(it.score) - robotsBought(lo.score)} more robots. Park ${sign(dPark)} points (lawns ${sign(it.score.lawns - lo.score.lawns)}, woods ${sign(it.score.woods - lo.score.woods)}, lake ${sign(it.score.lake - lo.score.lake)}), visitors ${sign(dVis)}.${per}${dSpent > 0 && dPark <= 0 ? ' The extra robots did not make the park more presentable in this run.' : ''}</li>`;
-    });
-    const best = cmp.slice().sort((x, y) => y.score.total - x.score.total)[0];
-    $('cmp-summary').innerHTML = `<table class="cmp-table">${head}${body}</table><ul class="cmp-notes">${notes.join('')}<li>Best total score (which counts the money spent): <b>${best.label}</b>.</li></ul>`;
-  }
-
   // ---------- wiring ----------
   function showTab(tab) {
     for (const o of document.querySelectorAll('#designer [data-tab]')) o.classList.toggle('on', o.dataset.tab === tab);
     $('des-manual').hidden = tab !== 'manual';
     $('des-auto').hidden = tab !== 'auto';
-    $('des-budget').hidden = tab !== 'budget';
-    if (tab === 'auto' && current.score) card($('card-best'), { ...current, label: `Current: ${current.label}` }, { key: 'best' });
-    if (tab === 'manual' && !round && !busy) newRound();
+    if (tab === 'auto' && current.score) { card($('card-best'), { ...current, label: `Current: ${current.label}` }, { key: 'best' }); show('best'); }
+    if (tab === 'manual') { if (!round && !busy) newRound(); else if (pair) show(shown === 'b' ? 'b' : 'a'); }
+    stopReplay(true); if (!busy || tab === 'auto') playReplay();
   }
-  function open(show = true, tab) {
-    $('designer').hidden = !show;
-    $('btn-design').classList.toggle('on', show);
-    $('btn-design').setAttribute('aria-expanded', String(show));
-    if (show) showTab(tab || document.querySelector('#designer [data-tab].on')?.dataset.tab || 'manual');
+  function open(on = true, tab) {
+    $('designer').hidden = !on;
+    document.body.classList.toggle('evolving', on);
+    $('btn-design').classList.toggle('on', on);
+    $('btn-design').setAttribute('aria-expanded', String(on));
+    if (on) showTab(tab || document.querySelector('#designer [data-tab].on')?.dataset.tab || 'manual');
+    else { shown = null; preview(null); stopReplay(true); }
   }
   $('btn-design').addEventListener('click', () => open($('designer').hidden));
   $('designer-close').addEventListener('click', () => open(false));
   for (const b of document.querySelectorAll('#designer [data-tab]')) b.addEventListener('click', () => showTab(b.dataset.tab));
-  $('cmp-run').addEventListener('click', compareBudgets);
   $('designer').addEventListener('click', (ev) => {
     const kb = ev.target.closest('[data-keep]'); if (kb) return keep(kb.dataset.keep);
     const ob = ev.target.closest('[data-open]');
     if (ob) {
       const k = ob.dataset.open;
-      const it = k === 'best' ? current : k.startsWith('cmp') ? cmp[Number(k.slice(3))] : pair && pair[k];
-      if (it) { openInPark(withTest(it.env), it.label); open(false); }
+      const it = k === 'best' ? current : pair && pair[k];
+      if (it) { open(false); openInPark(withTest(it.env), it.label); }
+      return;
     }
+    const rb = ev.target.closest('[data-replay]');
+    if (rb) { if (replay.playing) { replay.playing = false; cancelAnimationFrame(replay.raf); clearTimeout(replay.hold); if (replay.t != null) replay.t = Math.floor(replay.t); drawReplay(); } else playReplay(); return; }
+    const sb = ev.target.closest('[data-show]'); if (sb) return show(sb.dataset.show, true);
+    const cd = ev.target.closest('.des-card');
+    if (cd && cd.id.startsWith('card-') && !ev.target.closest('button')) show(cd.id.slice(5), true);
+  });
+  $('designer').addEventListener('input', (ev) => {
+    const r = ev.target.closest('[data-scrub]'); if (!r) return;
+    replay.playing = false; cancelAnimationFrame(replay.raf); clearTimeout(replay.hold);
+    replay.t = Number(r.value); drawReplay();
   });
   $('des-next').addEventListener('click', () => newRound());
   $('des-restart').addEventListener('click', () => {

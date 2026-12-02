@@ -9,6 +9,7 @@ import { RULES } from './model.js';
 import { drawRobotMap, ROBOT_COLORS } from './monitor.js';
 import { KnowledgeLayer } from './knowledge.js';
 import { buildTerrain, drapeGeometry, terrainSheet } from './terrain.js';
+import { makeVisitor, poseVisitor, setShirt, makeDogFigure, poseDog, makeRobotFigure, poseRobot } from './figures.js';
 
 // Ground height (display ft above the lake) under a model point. Every w()
 // placement stands on it, so heights passed to w() are above the ground.
@@ -205,6 +206,7 @@ export class View {
     this.pickables = [];     // meshes for raycast picking (regions, fences)
     this.entityScale = 1;
     this.night = false;
+    this.dayTrails = true; // the page opens on the overview
     this.visitorTrails = new WeakMap();
     this.terrain = buildTerrain(model.layout);
     ground = this.terrain.at;
@@ -217,22 +219,39 @@ export class View {
     window.addEventListener('resize', () => this.resize());
   }
 
+  // Screen space taken by the side panels; the park is framed in the rest.
+  setInsets(l, r) {
+    this.inset = { l, r };
+    this.applyInset();
+  }
+  applyInset() {
+    const w = window.innerWidth, h = window.innerHeight, { l = 0, r = 0 } = this.inset || {};
+    if (l || r) this.camera.setViewOffset(w, h, (r - l) / 2, 0, w, h);
+    else this.camera.clearViewOffset();
+    this.camera.updateProjectionMatrix();
+  }
+  freeAspect() {
+    const { l = 0, r = 0 } = this.inset || {};
+    return Math.max(0.3, (window.innerWidth - l - r) / window.innerHeight);
+  }
   fitCamera() {
     const a = window.innerWidth / window.innerHeight;
-    const f = Math.max(1, 1.2 / a);
+    const f = Math.max(1, 1.2 / this.freeAspect());
     this.camera.aspect = a;
     this.controls.target.set(0, 0, -40);
     this.camera.position.set(-345 * f, 2240 * f, 1800 * f);
     this.camera.lookAt(this.controls.target);
-    this.camera.updateProjectionMatrix();
+    this.applyInset();
   }
   setScenePreset(preset) {
     this.fly = this.follow = this.flyHome = null;
     this.night = preset === 'night';
+    // The overview also draws everyone's recent trails, in daytime colours.
+    this.dayTrails = preset === 'overview';
     this.fitCamera();
     if (preset === 'relief') {
       // Low from the south-west, looking up the slope to Vista Rock.
-      const f = Math.max(1, 1.6 / this.camera.aspect);
+      const f = Math.max(1, 1.6 / this.freeAspect());
       this.controls.target.set(120, 35, -260);
       this.camera.position.set(120 - 1150 * f, 560 * f, -260 + 1500 * f);
       this.camera.lookAt(this.controls.target);
@@ -256,7 +275,7 @@ export class View {
 
   resize() {
     this.camera.aspect = window.innerWidth / window.innerHeight;
-    this.camera.updateProjectionMatrix();
+    this.applyInset();
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.labels.setSize(window.innerWidth, window.innerHeight);
   }
@@ -280,6 +299,18 @@ export class View {
     this.fly = { from: { pos: cam.clone(), tgt: tgt.clone() }, to: { pos, tgt: to }, t0: performance.now(), dur: 1100 };
     this.follow = { id, last: o.position.clone() };
     return true;
+  }
+  // Fly to the robot center so its wall screen is in view, then call done.
+  flyToCenter(done) {
+    this.follow = this.pendingFly = null;
+    const cam = this.camera.position, tgt = this.controls.target;
+    if (!this.flyHome) this.flyHome = { pos: cam.clone(), tgt: tgt.clone() };
+    const b = this.buildingPos, to = w(b.x, b.y, 6);
+    // Stand on the pad side, which the screen faces.
+    const c = this.model.layout.center.position;
+    const dir = w(c.x, c.y, 0).sub(w(b.x, b.y, 0)).setY(0).normalize().multiplyScalar(62);
+    const pos = to.clone().add(dir); pos.y = to.y + 30;
+    this.fly = { from: { pos: cam.clone(), tgt: tgt.clone() }, to: { pos, tgt: to }, t0: performance.now(), dur: 1200, done };
   }
   flyBack() {
     this.follow = this.pendingFly = null;
@@ -306,7 +337,7 @@ export class View {
     const e = t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
     cam.lerpVectors(f.from.pos, f.to.pos, e);
     tgt.lerpVectors(f.from.tgt, f.to.tgt, e);
-    if (t >= 1) this.fly = null;
+    if (t >= 1) { const done = f.done; this.fly = null; if (done) done(); }
   }
 
   focus(x, y, dist = 420) {
@@ -325,7 +356,7 @@ export class View {
     o.position.copy(pos);
     this.scene.add(o);
     // Status badges outrank place names, and small labels give way to both.
-    const priority = cls.includes('badge') ? 3 : cls.includes('small') ? 1 : 2;
+    const priority = cls.includes('cta') ? 4 : cls.includes('badge') ? 3 : cls.includes('small') ? 1 : 2;
     (this.mapLabels ||= []).push({ o, el, priority });
     return o;
   }
@@ -485,7 +516,14 @@ export class View {
     for (const r of [...L.lawns, L.woods, L.lake]) if (isNamed(r.name)) this.label(r.name, w(r.anchor.x, r.anchor.y, 3));
     this.label('Maintenance gate', w(L.gate.position.x, L.gate.position.y, 8), 'map-label small');
     this.label('Boat landing', w(lp.pathPoint.x, lp.pathPoint.y - 12, 3), 'map-label small');
-    this.label('Robot center', w(this.buildingPos.x, this.buildingPos.y, 26), 'map-label small');
+    // The robot center's monitor matters, so it gets a callout you can click.
+    const cta = this.label('', w(this.buildingPos.x, this.buildingPos.y, 26), 'map-cta');
+    cta.element.innerHTML = '<span class="pulse"></span><b>Robot Center</b><span>Click to open the monitor</span>';
+    cta.element.title = 'Open the Cherry Hill Robot Center monitor (M)';
+    cta.center.set(0.5, 1.15); // the arrow points down at the building
+    this.centerCta = cta;
+    cta.element.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+    cta.element.addEventListener('click', (ev) => { ev.stopPropagation(); window.dispatchEvent(new CustomEvent('open-monitor')); });
     this.label('Skimmer dock', w(c.dock.x, c.dock.y - 16, 3), 'map-label small');
   }
 
@@ -700,7 +738,7 @@ export class View {
   updateTrails(lakeY) {
     const g = this.trailLines.geometry;
     let k = 0;
-    if (this.showTrails || this.night) {
+    if (this.showTrails || this.night || this.dayTrails) {
       const pa = g.attributes.position.array, ca = g.attributes.color.array, col = new THREE.Color(), max = pa.length;
       for (const r of this.model.robots()) {
         const tr = r.trail, water = r.kind === 'skimmer';
@@ -713,8 +751,8 @@ export class View {
           k += 6;
         }
       }
-      if (this.night) {
-        col.set('#71cfff');
+      if (this.night || this.dayTrails) {
+        col.set(this.night ? '#71cfff' : '#1d4ed8');
         for (const p of this.model.people) {
           const trail = this.visitorTrails.get(p) || [];
           for (let i = 1; i < trail.length && k + 6 <= max; i++) {
@@ -1008,33 +1046,11 @@ export class View {
     };
   }
 
-  makePerson() {
-    const g = new THREE.Group();
-    const body = new THREE.Mesh(this.geo.torso, this.mats.activity.walking);
-    const head = new THREE.Mesh(this.geo.head, this.mats.skin);
-    head.scale.y = 1.15;
-    const arms = [], legs = [];
-    for (const side of [-1, 1]) {
-      const arm = new THREE.Mesh(this.geo.limb, this.mats.activity.walking);
-      arm.scale.set(0.84, 0.93, 0.84);
-      arm.rotation.x = side * 0.1;
-      const leg = new THREE.Mesh(this.geo.limb, this.mats.trousers);
-      legs.push(leg);
-      arms.push(arm);
-    }
-    g.add(body, head, ...arms, ...legs);
-    Object.assign(g.userData, { body, head, arms, legs, base: 1 });
-    return g;
+  makePerson(p) {
+    return makeVisitor(p.id, this.mats.activity.walking);
   }
-  makeDog() {
-    const g = new THREE.Group();
-    const body = new THREE.Mesh(this.geo.dogBody, this.mats.dog); body.position.y = 1.0;
-    const head = new THREE.Mesh(this.geo.dogHead, this.mats.dog); head.position.set(1.15, 1.45, 0);
-    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.15, 0.15), this.mats.dog); tail.position.set(-1.2, 1.4, 0); tail.rotation.z = 0.6;
-    const legs = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.6, 0.6), this.mats.dog); legs.position.y = 0.3;
-    g.add(body, head, tail, legs);
-    g.userData.base = 1.15;
-    return g;
+  makeDog(dg) {
+    return makeDogFigure(dg.id);
   }
   makeBoat() {
     const s = new THREE.Shape();
@@ -1051,31 +1067,35 @@ export class View {
     g.userData.base = 1;
     return g;
   }
-  makeRobot(kind) {
+  // A human crew member (Robots vs. People): a person in a hi-vis vest, on a
+  // ride-on mower for mowing and in a rowed skiff on the lake.
+  makeCrew(r) {
     const g = new THREE.Group();
-    const lam = (c) => new THREE.MeshLambertMaterial({ color: c });
-    if (kind === 'mower') {
-      const body = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.4, 2.6), lam(COLORS.mower)); body.position.y = 1.1;
-      const top = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.8, 1.8), lam('#7c2d12')); top.position.set(-0.4, 2.2, 0);
-      g.add(body, top);
-      const wheel = new THREE.CylinderGeometry(0.6, 0.6, 0.4, 12);
-      for (const [x, z] of [[-1.2, 1.4], [1.2, 1.4], [-1.2, -1.4], [1.2, -1.4]]) { const wh = new THREE.Mesh(wheel, lam('#111827')); wh.rotation.x = Math.PI / 2; wh.position.set(x, 0.6, z); g.add(wh); }
-    } else if (kind === 'steward') {
-      const body = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.3, 2.6, 16), lam(COLORS.steward)); body.position.y = 1.3;
-      const dome = new THREE.Mesh(new THREE.SphereGeometry(1.1, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), lam('#99f6e4')); dome.position.y = 2.6;
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(2, 0.3, 0.3), lam('#334155')); arm.position.set(1.3, 1.8, 0); arm.rotation.z = -0.5;
-      g.add(body, dome, arm);
-    } else {
-      const pont = new THREE.CylinderGeometry(0.5, 0.5, 4.4, 10);
-      for (const z of [-1.3, 1.3]) { const p = new THREE.Mesh(pont, lam(COLORS.skimmer)); p.rotation.z = Math.PI / 2; p.position.set(0, 0.4, z); g.add(p); }
-      const deck = new THREE.Mesh(new THREE.BoxGeometry(3, 0.3, 3), lam('#1f2937')); deck.position.y = 0.9;
-      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 2, 6), lam('#1f2937')); mast.position.y = 1.9;
-      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.35, 8, 6), new THREE.MeshBasicMaterial({ color: '#fde047' })); lamp.position.y = 3;
-      g.add(deck, mast, lamp);
+    const vest = this.mats.hivis || (this.mats.hivis = new THREE.MeshLambertMaterial({ color: '#d9f23a' }));
+    const person = makeVisitor(r.id, vest);
+    g.add(person);
+    let seated = false;
+    if (r.kind === 'mower') {
+      const cart = makeRobotFigure('mower', '#2f7a3c');
+      cart.scale.setScalar(1.15);
+      g.add(cart);
+      person.position.set(-0.6, 0.6, 0);
+      seated = true;
+    } else if (r.kind === 'skimmer') {
+      const skiff = this.makeBoat();
+      skiff.scale.setScalar(0.7);
+      g.add(skiff);
+      person.position.y = 0.2;
+      seated = true;
     }
+    g.userData = { crew: true, person, seated, base: 1 };
+    return g;
+  }
+  makeRobot(kind) {
+    const g = makeRobotFigure(kind, COLORS[kind]);
     // Battery bar above the robot: green to red.
     const bar = new THREE.Mesh(this.geo.battery, new THREE.MeshBasicMaterial({ color: '#22c55e' }));
-    bar.position.y = 4.2;
+    bar.position.y = { mower: 2.6, steward: 4.1, skimmer: 3.2 }[kind] ?? 4.2;
     g.add(bar);
     g.userData.battery = bar;
     g.userData.base = 1.1;
@@ -1102,6 +1122,7 @@ export class View {
     return seen;
   }
   ease(o, target, dt, heading) {
+    o.userData.target = target;
     if (o.userData.fresh || o.position.distanceTo(target) > 60) o.position.copy(target);
     else o.position.lerp(target, 1 - Math.exp(-dt * 10));
     if (heading !== undefined) {
@@ -1201,19 +1222,11 @@ export class View {
     const add = (set) => set.forEach((id) => alive.add(id));
     const topOf = (loc) => REGION_TOP[m.byId[loc]?.kind] ?? 0.6;
     add(this.syncEntities(m.boats, () => this.makeBoat(), (b, o, d) => this.ease(o, w(b.x, b.y, lakeY + 0.3), d, b.heading), dt));
-    add(this.syncEntities(m.people, () => this.makePerson(), (p, o, d) => {
-      const { body, head, arms, legs } = o.userData;
-      body.material = this.mats.activity[p.activity];
-      const sit = p.activity === 'sitting' || p.activity === 'boating';
-      body.position.y = sit ? 2.32 : 3.63;
-      head.position.y = sit ? 3.79 : 5.1;
-      for (const [i, side] of [-1, 1].entries()) {
-        arms[i].material = body.material;
-        arms[i].position.set(sit ? 0.38 : 0, sit ? 2.25 : 3.62, side * 0.7);
-        arms[i].rotation.z = sit ? -0.45 : 0;
-        legs[i].position.set(sit ? 0.83 : 0, sit ? 1.15 : 1.46, side * 0.3);
-        legs[i].rotation.z = sit ? -Math.PI * 0.42 : 0;
-      }
+    add(this.syncEntities(m.people, (p) => this.makePerson(p), (p, o, d) => {
+      if (o.userData.shirt !== p.activity) { setShirt(o, this.mats.activity[p.activity]); o.userData.shirt = p.activity; }
+      // Swing the legs while the figure is still easing towards its spot.
+      const tgt = o.userData.target, moving = !!tgt && o.position.distanceToSquared(tgt) > 0.04;
+      poseVisitor(o, p.activity, performance.now() / 1000, moving && p.activity === 'walking');
       let x = p.x, y = p.y, h = topOf(p.location), heading = p.heading;
       if (p.activity === 'boating') {
         const b = m.boat(p.boatId);
@@ -1233,7 +1246,7 @@ export class View {
         if (trail.length > 45) trail.shift();
       }
     }, dt));
-    add(this.syncEntities(m.dogs, () => this.makeDog(), (dg, o, d) => {
+    add(this.syncEntities(m.dogs, (dg) => this.makeDog(dg), (dg, o, d) => {
       // Drawn walking beside its owner, facing the same way; the model's
       // own dog position (for poop, digging) is unchanged.
       const own = m.person(dg.ownerId);
@@ -1243,6 +1256,8 @@ export class View {
       const hd = o.userData.walkHd ?? 0, side = parseInt(dg.id.slice(1), 10) % 2 ? 1 : -1;
       const x = own.x - Math.sin(hd) * 3.4 * side - Math.cos(hd) * 0.6, y = own.y + Math.cos(hd) * 3.4 * side - Math.sin(hd) * 0.6;
       this.ease(o, w(x, y, topOf(own.location)), d, hd);
+      const tgt = o.userData.target;
+      poseDog(o, performance.now() / 1000, own.activity === 'walking' && !!tgt && o.position.distanceToSquared(tgt) > 0.04);
     }, dt));
     add(this.syncEntities(m.litter, (l) => {
       let o;
@@ -1259,7 +1274,7 @@ export class View {
     // Robots parked or charging at the center line up side by side.
     const slots = { land: 0, lake: 0 };
     for (const list of [m.mowers, m.stewards, m.skimmers]) {
-      add(this.syncEntities(list, (r) => this.makeRobot(r.kind), (r, o, d) => {
+      add(this.syncEntities(list, (r) => (r.human ? this.makeCrew(r) : this.makeRobot(r.kind)), (r, o, d) => {
         const prev = o.userData.last || { x: r.x, y: r.y };
         const moved = Math.hypot(r.x - prev.x, r.y - prev.y) > 0.05;
         if (moved) o.userData.heading = Math.atan2(r.y - prev.y, r.x - prev.x);
@@ -1272,16 +1287,23 @@ export class View {
         }
         const h = r.kind === 'skimmer' ? lakeY + 0.1 : topOf(r.location);
         this.ease(o, w(x, y, h), d, o.userData.heading ?? 0);
+        if (o.userData.crew) {
+          // A crew member: walks, rides the mower or rows the skiff.
+          poseVisitor(o.userData.person, o.userData.seated ? 'sitting' : 'walking', performance.now() / 1000, moved && !o.userData.seated);
+          o.visible = !(r.state === 'docked' || r.state === 'off');
+          return;
+        }
         const bar = o.userData.battery;
         bar.scale.x = Math.max(0.05, r.battery / 100) * 3;
         bar.material.color.setHSL((r.battery / 100) * 0.33, 0.8, 0.45);
         bar.rotation.y = -o.rotation.y;
         bar.visible = selection?.id === r.id || this.showTrails;
+        poseRobot(o, performance.now() / 1000, moved, d);
       }, dt));
     }
     for (const [id, o] of this.meshes) if (!alive.has(id)) { this.scene.remove(o); this.meshes.delete(id); }
 
-    this.updateHalos(camDist);
+    this.updateHalos(this.areaCams ? 120 : camDist);
     this.labelClock = (this.labelClock || 0) + dt;
     if (this.labelClock > 0.15) { this.labelClock = 0; this.declutterLabels(); }
     this.updateLines(lakeY, selection);
@@ -1442,7 +1464,131 @@ export class View {
     return { x: rect.left + ((v.x + 1) / 2) * rect.width, y: rect.top + ((1 - v.y) / 2) * rect.height };
   }
 
+  // Two distances for the selected visitor: a dashed straight line to the
+  // goal and the walking route along the ground.
+  setDistance(d) {
+    if (!this.distGroup) {
+      this.distGroup = new THREE.Group();
+      this.distGroup.renderOrder = 6;
+      this.scene.add(this.distGroup);
+      this.distStraight = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({ color: '#f97316', dashSize: 10, gapSize: 7, depthTest: false, transparent: true }));
+      this.distWalk = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: '#1d4ed8', depthTest: false, transparent: true, opacity: 0.95 }));
+      this.distGoal = new THREE.Mesh(new THREE.RingGeometry(5, 8, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#f97316', depthTest: false, side: THREE.DoubleSide }));
+      this.distGroup.add(this.distStraight, this.distWalk, this.distGoal);
+    }
+    this.distGroup.visible = !!d;
+    if (!d) return;
+    const a = w(d.from.x, d.from.y, 4), b = w(d.to.x, d.to.y, 4);
+    // The straight line arcs a little so it reads apart from the route.
+    const pts = [];
+    for (let i = 0; i <= 24; i++) { const t = i / 24; const p = a.clone().lerp(b, t); p.y = Math.max(p.y, a.y + (b.y - a.y) * t) + Math.sin(Math.PI * t) * 12; pts.push(p); }
+    this.distStraight.geometry.setFromPoints(pts);
+    this.distStraight.computeLineDistances();
+    const rp = [w(d.from.x, d.from.y, 2.5)];
+    for (const q of d.route || []) rp.push(w(q.x, q.y, 2.5));
+    this.distWalk.geometry.setFromPoints(rp.length > 1 ? rp : [a, a]);
+    this.distGoal.position.copy(w(d.to.x, d.to.y, 1));
+  }
+
+  // Evolve preview: show one environment's layout on the 3D park, with what
+  // changed from its parent marked (signposts added or removed, lawns closed
+  // or opened), and fly to the changes. null clears it.
+  setEnvPreview(p) {
+    const k = this.knowledge;
+    if (this.envGroup) {
+      for (const o of this.envLabels || []) { o.element.remove(); this.scene.remove(o); }
+      this.scene.remove(this.envGroup);
+      this.envGroup.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+    }
+    this.envGroup = null; this.envLabels = [];
+    if (!p) { k.signOverride = null; return; }
+    const m = this.model, all = m.allSignposts;
+    k.signOverride = new Set(all.filter((_, i) => p.env.signs[i]).map((sp) => sp.id));
+    const g = this.envGroup = new THREE.Group();
+    g.renderOrder = 7;
+    const marks = [];
+    const ring = (x, y, r, color) => {
+      const mesh = new THREE.Mesh(new THREE.RingGeometry(r * 0.72, r, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color, depthTest: false, transparent: true, opacity: 0.95, side: THREE.DoubleSide }));
+      mesh.position.copy(w(x, y, 2)); g.add(mesh);
+    };
+    const tag = (x, y, text, cls) => {
+      const el = document.createElement('div');
+      el.className = `env-mark ${cls}`; el.textContent = text;
+      const o = new CSS2DObject(el); o.position.copy(w(x, y, 26));
+      this.scene.add(o); this.envLabels.push(o);
+    };
+    const par = p.parent;
+    all.forEach((sp, i) => {
+      const now = !!p.env.signs[i], was = par ? !!par.signs[i] : now;
+      if (now === was) return;
+      ring(sp.x, sp.y, 40, now ? '#16a34a' : '#dc2626');
+      tag(sp.x, sp.y, `${now ? '+' : '×'} Signpost ${i + 1}`, now ? 'add' : 'remove');
+      marks.push(sp);
+    });
+    const closed = new Set(p.env.closed), wasClosed = new Set(par ? par.closed : p.env.closed);
+    for (const l of m.lawns) {
+      const c = closed.has(l.id), was = wasClosed.has(l.id);
+      if (!c && !was) continue;
+      const a = l.anchor;
+      if (c !== was) { ring(a.x, a.y, 70, c ? '#dc2626' : '#16a34a'); tag(a.x, a.y, `${c ? 'Closed' : 'Opened'}: ${l.name}`, c ? 'remove' : 'add'); marks.push(a); }
+      else { ring(a.x, a.y, 60, '#f59e0b'); tag(a.x, a.y, `Closed: ${l.name}`, 'keep'); }
+    }
+    this.scene.add(g);
+    if (!p.fly) return;
+    if (!marks.length) { this.flyBack(); return; }
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const q of marks) { x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); }
+    const span = Math.max(x1 - x0, y1 - y0);
+    this.flyToPoint((x0 + x1) / 2, (y0 + y1) / 2, Math.max(1100, span * 1.6 + 600));
+  }
+  flyToPoint(x, y, dist = 400, pitch = 0.75) {
+    this.follow = this.pendingFly = null;
+    const cam = this.camera.position, tgt = this.controls.target;
+    if (!this.flyHome) this.flyHome = { pos: cam.clone(), tgt: tgt.clone() };
+    const to = w(x, y, 0);
+    const dir = cam.clone().sub(tgt).setY(0);
+    if (dir.lengthSq() < 1e-6) dir.set(0, 0, 1);
+    dir.normalize().multiplyScalar(dist * Math.cos(pitch));
+    const pos = to.clone().add(dir); pos.y = to.y + dist * Math.sin(pitch);
+    this.fly = { from: { pos: cam.clone(), tgt: tgt.clone() }, to: { pos, tgt: to }, t0: performance.now(), dur: 1100 };
+  }
+
+  // Area cameras: one fixed camera per area, drawn into the matching cell of
+  // the camera grid (cells are see-through holes over the canvas).
+  setAreaCams(cells) {
+    this.areaCams = cells ? cells.map((c) => {
+      const cam = new THREE.PerspectiveCamera(40, 1.6, 2, 6000);
+      const t = w(c.x, c.y, 3);
+      const d = c.dist || 150;
+      cam.position.copy(t).add(new THREE.Vector3(-0.42, 0.62, 0.66).normalize().multiplyScalar(d));
+      cam.position.y = Math.max(cam.position.y, ground(cam.position.x, -cam.position.z) + 25);
+      cam.lookAt(t);
+      return { cam, el: c.el };
+    }) : null;
+    this.labels.domElement.style.visibility = cells ? 'hidden' : '';
+  }
+  renderAreaCams() {
+    const r = this.renderer, H = window.innerHeight;
+    r.setScissorTest(false);
+    r.setClearColor(0xf3f1ea, 1);
+    r.clear();
+    r.setScissorTest(true);
+    for (const { cam, el } of this.areaCams) {
+      const b = el.getBoundingClientRect();
+      if (b.width < 4 || b.height < 4) continue;
+      cam.aspect = b.width / b.height;
+      cam.updateProjectionMatrix();
+      r.setViewport(b.left, H - b.bottom, b.width, b.height);
+      r.setScissor(b.left, H - b.bottom, b.width, b.height);
+      r.render(this.scene, cam);
+    }
+    r.setScissorTest(false);
+    r.setViewport(0, 0, window.innerWidth, H);
+    r.setClearColor(this.scene.background || 0x000000, 1);
+  }
+
   render() {
+    if (this.areaCams) { this.renderAreaCams(); return; }
     this.stepCamera();
     this.controls.update();
     // Keep the camera above the model: the target stays at or above the lake

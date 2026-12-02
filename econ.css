@@ -181,3 +181,77 @@ input[type="number"] { width: 72px; }
 .key .k-tough { border: 0; background: #4f9d5a; }
 .key .k-meadow { border: 0; background: #d9c36a; }
 .key .k-rest { border: 0; background: #9aa3ad; }
+
+/* Inside the main site (economics.html?embed=1): no own header, and the
+   main site's warm palette, serif headings and park map colours. */
+:root.embed {
+  --bg: #fffdf8; --surface: #ffffff; --border: rgba(34, 53, 38, 0.16); --text: #223526; --muted: #536452;
+  --accent: #285b41; --btn: #f4f2e8; --btn-hover: #e9ecdc; --humans: #1f5fd1; --robots: #d4561c;
+  --m-ground: #dfe6d3; --m-lawn: #9cc27a; --m-worn: #c9a76c; --m-woods: #5c8a54; --m-path: #efe6d2; --m-water: #7fb4c9;
+}
+:root.embed .top { display: none; }
+:root.embed main { padding-top: 6px; }
+:root.embed h1, :root.embed h2 { font-family: "Fraunces", Georgia, serif; font-weight: 600; font-variation-settings: "SOFT" 100, "opsz" 36; letter-spacing: -0.01em; color: #1f3d2e; }
+:root.embed .card { border-radius: 12px; box-shadow: 0 4px 16px rgba(24, 40, 28, 0.08); }
+@font-face { font-family: "DM Sans"; src: url("fonts/DMSans.ttf") format("truetype"); font-weight: 100 1000; font-display: swap; }
+@font-face { font-family: "Fraunces"; src: url("fonts/Fraunces.ttf") format("truetype"); font-weight: 100 900; font-display: swap; }
+:root.embed { font-family: "DM Sans", ui-sans-serif, system-ui, sans-serif; }
+:root.embed h1, :root.embed h2, :root.embed h3, :root.embed h4, :root.embed .t-label, :root.embed .side figcaption b,
+:root.embed .figs figcaption, :root.embed figure > figcaption { font-family: "Fraunces", Georgia, serif; font-weight: 600; font-variation-settings: "SOFT" 100, "opsz" 36; letter-spacing: 0; color: #1f3d2e; }
+:root.embed h3 { font-size: 19px; }
+:root.embed .t-label { font-size: 16px; }
+
+/* Fraunces, soft and slightly rounded, for every title. */
+.brand strong, h1, h2, h3, h4, .card-title, .card > summary, .t-label { font-variation-settings: "SOFT" 100, "opsz" 36; }
+
+/* Embedded: three chapters with a bar to jump between them (econ-layout.js). */
+:root.embed { scroll-behavior: smooth; scroll-padding-top: 64px; }
+:root.embed .chap-nav { position: sticky; top: 0; z-index: 5; display: flex; gap: 6px; padding: 10px 0; margin: 0 0 8px; background: linear-gradient(#fffdf8 80%, rgba(255,253,248,0)); }
+:root.embed .chap-nav a { display: flex; align-items: center; gap: 8px; padding: 7px 14px 7px 8px; border-radius: 999px; text-decoration: none; color: #3c4f3f; font-weight: 600; font-size: 14px; background: #eef2ed; }
+:root.embed .chap-nav a b { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: #d7e0d6; font-size: 12px; }
+:root.embed .chap-nav a:hover { background: #e2eae1; }
+:root.embed .chap-nav a.on { background: #1f3d2e; color: #fff; }
+:root.embed .chap-nav a.on b { background: #f78336; color: #fff; }
+:root.embed .chapter { padding: 8px 0 28px; }
+:root.embed .chapter + .chapter { border-top: 2px solid #e3e9e2; margin-top: 12px; padding-top: 22px; }
+:root.embed .chap-head { display: flex; gap: 12px; align-items: center; margin: 0 0 12px; }
+:root.embed .chap-head > span { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: #1f3d2e; color: #fff; font-weight: 700; flex: none; }
+:root.embed .chap-head h2 { margin: 0; font-size: 24px; }
+:root.embed .chap-head p { margin: 2px 0 0; color: #6b7a6e; font-size: 13.5px; }
+:root.embed .chapter > h1 { margin-top: 4px; }
+:root.embed .verdict { font-size: 16px; line-height: 1.5; padding: 14px 18px; border-radius: 12px; background: #fff4ea; border-left: 5px solid #f78336; margin: 12px 0; }
+:root.embed .fold-note { margin: 0 0 18px; }
+:root.embed .fold-note summary { cursor: pointer; color: #1f3d2e; font-weight: 600; font-size: 13.5px; }
+:root.embed .fold-note p { margin: 6px 0 0; }
+:root.embed .rows-folded #parcels tbody tr:nth-child(n+11) { display: none; }
+:root.embed .show-all { margin: 8px 0 2px; }
+:root.embed .foldable.folded > :not(h3) { display: none; }
+:root.embed .fold-btn { margin-left: 8px; vertical-align: 3px; }
+/* Embedded: Run it live stands out as the page's main action. */
+:root.embed #run { font: 700 15px "DM Sans", system-ui, sans-serif; padding: 11px 22px 11px 18px; border-radius: 12px; background: #1f3d2e; border: 0; color: #fff; box-shadow: 0 0 0 0 rgba(31, 61, 46, 0.45); animation: runpulse 2s ease-out infinite; display: inline-flex; align-items: center; gap: 8px; }
+:root.embed #run::before { content: ""; width: 0; height: 0; border-style: solid; border-width: 7px 0 7px 11px; border-color: transparent transparent transparent #9fe0b0; }
+:root.embed #run:hover { background: #2a5340; transform: translateY(-1px); }
+:root.embed #run[hidden] { display: none; }
+@keyframes runpulse { 0% { box-shadow: 0 0 0 0 rgba(31, 61, 46, 0.45); } 70% { box-shadow: 0 0 0 12px rgba(31, 61, 46, 0); } 100% { box-shadow: 0 0 0 0 rgba(31, 61, 46, 0); } }
+:root.embed .controls .ctl-row { align-items: center; }
+:root.embed #run:disabled { animation: none; opacity: .55; transform: none; }
+/* Embedded: the Show buttons read as buttons. */
+:root.embed .fold-btn { font: 600 13px "DM Sans", system-ui, sans-serif; letter-spacing: 0; padding: 6px 14px; border-radius: 999px; background: #e3f0e5; border: 1.5px solid #9fc7a8; color: #1f3d2e; cursor: pointer; vertical-align: 4px; margin-left: 10px; }
+:root.embed .fold-btn:hover { background: #1f3d2e; border-color: #1f3d2e; color: #fff; }
+:root.embed .foldable.folded { border: 1.5px dashed #b9d3bf; }
+:root.embed .show-all { margin: 10px 0 2px; }
+:root.embed .fold-note summary { display: inline-block; padding: 5px 12px; border-radius: 999px; background: #e3f0e5; border: 1.5px solid #9fc7a8; font: 600 13px "DM Sans", system-ui, sans-serif; color: #1f3d2e; list-style: none; }
+:root.embed .fold-note summary::-webkit-details-marker { display: none; }
+:root.embed .fold-note summary::after { content: " ▾"; }
+:root.embed .fold-note[open] summary::after { content: " ▴"; }
+:root.embed .fold-note summary:hover { background: #1f3d2e; color: #fff; border-color: #1f3d2e; }
+/* Embedded: the winner controls read as the card's main choice. */
+:root.embed label.crit { display: flex; align-items: center; gap: 12px; font: 600 14px "DM Sans", system-ui, sans-serif; color: #1f3d2e; margin: 0 0 12px; }
+:root.embed #crit { font: 600 14px "DM Sans", system-ui, sans-serif; color: #1f3d2e; padding: 9px 36px 9px 14px; border-radius: 12px; border: 1.5px solid #9fc7a8; background-color: #e3f0e5; max-width: 100%; cursor: pointer; }
+:root.embed #crit:hover { border-color: #1f3d2e; }
+:root.embed div.crit { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font: 600 13.5px "DM Sans", system-ui, sans-serif; color: #1f3d2e; margin-bottom: 4px; }
+:root.embed div.crit label { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; border: 1.5px solid #c9d8cc; background: #fff; font-weight: 600; cursor: pointer; }
+:root.embed div.crit label:has(input:checked) { background: #1f3d2e; border-color: #1f3d2e; color: #fff; }
+:root.embed div.crit input { accent-color: #9fe0b0; margin: 0; }
+:root.embed div.crit .muted { flex-basis: 100%; font-weight: 400; font-size: 12.5px; }
+:root.embed #winner { font-size: 15px; padding: 12px 16px; border-radius: 12px; background: #eef5ee; border-left: 5px solid #1f3d2e; margin-top: 12px; }

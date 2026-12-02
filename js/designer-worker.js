@@ -10,7 +10,7 @@ self.onmessage = async (ev) => {
   try {
     const model = await ready;
     const r = evaluate(model, env, steps);
-    self.postMessage({ id, score: r.score, heat: r.heat }, [r.heat.buffer]);
+    self.postMessage({ id, score: r.score, heat: r.heat, frames: r.frames }, [r.heat.buffer, ...r.frames.map((f) => f.buffer)]);
   } catch (err) {
     self.postMessage({ id, error: String(err && err.message || err) });
   }
