@@ -196,7 +196,7 @@ export function setupDesigner({ model, openInPark, preview, toast }) {
     }
   }
   function stopReplay(toEnd) {
-    replay.playing = false; cancelAnimationFrame(replay.raf);
+    replay.playing = false; cancelAnimationFrame(replay.raf); clearTimeout(replay.hold);
     if (toEnd) replay.t = null;
     drawReplay();
   }
@@ -210,7 +210,12 @@ export function setupDesigner({ model, openInPark, preview, toast }) {
       // About 12 seconds for the whole run.
       replay.t = Math.min(n - 1, replay.t + ((now - replay.last) / 12000) * n); replay.last = now;
       const whole = replay.t; replay.t = Math.floor(whole); drawReplay(); replay.t = whole;
-      if (whole >= n - 1) { stopReplay(true); return; }
+      if (whole >= n - 1) {
+        // Like a GIF: show the finished run for a moment, then loop.
+        replay.t = null; drawReplay();
+        replay.hold = setTimeout(() => { if (replay.playing) { replay.t = 0; replay.last = performance.now(); replay.raf = requestAnimationFrame(tick); } }, 2500);
+        return;
+      }
       replay.raf = requestAnimationFrame(tick);
     };
     replay.raf = requestAnimationFrame(tick);
@@ -238,7 +243,7 @@ export function setupDesigner({ model, openInPark, preview, toast }) {
       <div class="des-card-head"><b>${item.label}</b>${sc ? `<span class="des-total">${sc.total.toFixed(1)}${vs != null ? `<small class="${vs >= 0 ? 'up' : 'down'}">${vs >= 0 ? '+' : ''}${vs.toFixed(1)}</small>` : ''}</span>` : '<span class="des-run">running…</span>'}</div>
       <div class="des-change">${item.change}</div>
       <button class="des-show${shown === opts.key ? ' on' : ''}" data-show="${opts.key}">${shown === opts.key ? '● On the 3D park now' : '◎ Show on the 3D park'}</button>
-      <div class="des-map"><canvas width="${W}" height="${H}"></canvas><button class="des-play" data-open="${opts.key}" title="Load this layout into the park and press Play">▶<span>Play in the park</span></button></div>
+      <div class="des-map"><canvas width="${W}" height="${H}"></canvas></div>
       ${item.tracks ? `<div class="des-replay"><button data-replay title="Replay the test run on the map">${replay.playing ? '❚❚' : '▶'}</button><input type="range" min="0" max="${item.tracks.n - 1}" value="${replay.t ?? item.tracks.n - 1}" data-scrub aria-label="Time in the test run"><span class="des-clock">${clockAt(replay.t ?? item.tracks.n - 1)}</span></div>
       <div class="des-legend"><i style="background:${DOT_COLORS[0]}"></i>visitors <i style="background:${DOT_COLORS[1]}"></i>mowers <i style="background:${DOT_COLORS[2]}"></i>stewards <i style="background:${DOT_COLORS[3]}"></i>skimmers</div>` : ''}
       <div class="des-env">${signs} signposts · closed: ${closed} · $${item.env.budget}k budget</div>
@@ -283,6 +288,7 @@ export function setupDesigner({ model, openInPark, preview, toast }) {
       await Promise.all([evaluate(pair.a), evaluate(pair.b), scoreCurrent()]);
       card($('card-a'), pair.a, { key: 'a', keep: 'a', vs: current }); card($('card-b'), pair.b, { key: 'b', keep: 'b', vs: current });
       step(3);
+      playReplay();
       $('des-man-note').textContent += ` The small number is the change from the environment they came from (${current.score.total.toFixed(1)}).`;
     } catch (err) { toast(err.message); }
     busy = false;
@@ -327,6 +333,7 @@ export function setupDesigner({ model, openInPark, preview, toast }) {
       renderLineage(); drawChart(); renderEpochs();
       card($('card-best'), current, { key: 'best' });
       show('best');
+      stopReplay(true); playReplay();
     }
     $('des-progress').textContent = stopAuto ? 'Stopped.' : `Done: ${epochs.length} epochs, ${epochs.length * 2} variations run.`;
     $('des-evolve').textContent = 'Evolve';
@@ -360,6 +367,7 @@ export function setupDesigner({ model, openInPark, preview, toast }) {
     $('des-auto').hidden = tab !== 'auto';
     if (tab === 'auto' && current.score) { card($('card-best'), { ...current, label: `Current: ${current.label}` }, { key: 'best' }); show('best'); }
     if (tab === 'manual') { if (!round && !busy) newRound(); else if (pair) show(shown === 'b' ? 'b' : 'a'); }
+    stopReplay(true); if (!busy || tab === 'auto') playReplay();
   }
   function open(on = true, tab) {
     $('designer').hidden = !on;
@@ -367,7 +375,7 @@ export function setupDesigner({ model, openInPark, preview, toast }) {
     $('btn-design').classList.toggle('on', on);
     $('btn-design').setAttribute('aria-expanded', String(on));
     if (on) showTab(tab || document.querySelector('#designer [data-tab].on')?.dataset.tab || 'manual');
-    else { shown = null; preview(null); }
+    else { shown = null; preview(null); stopReplay(true); }
   }
   $('btn-design').addEventListener('click', () => open($('designer').hidden));
   $('designer-close').addEventListener('click', () => open(false));
@@ -382,14 +390,14 @@ export function setupDesigner({ model, openInPark, preview, toast }) {
       return;
     }
     const rb = ev.target.closest('[data-replay]');
-    if (rb) { if (replay.playing) { replay.playing = false; cancelAnimationFrame(replay.raf); replay.t = Math.floor(replay.t); drawReplay(); } else playReplay(); return; }
+    if (rb) { if (replay.playing) { replay.playing = false; cancelAnimationFrame(replay.raf); clearTimeout(replay.hold); if (replay.t != null) replay.t = Math.floor(replay.t); drawReplay(); } else playReplay(); return; }
     const sb = ev.target.closest('[data-show]'); if (sb) return show(sb.dataset.show, true);
     const cd = ev.target.closest('.des-card');
     if (cd && cd.id.startsWith('card-') && !ev.target.closest('button')) show(cd.id.slice(5), true);
   });
   $('designer').addEventListener('input', (ev) => {
     const r = ev.target.closest('[data-scrub]'); if (!r) return;
-    replay.playing = false; cancelAnimationFrame(replay.raf);
+    replay.playing = false; cancelAnimationFrame(replay.raf); clearTimeout(replay.hold);
     replay.t = Number(r.value); drawReplay();
   });
   $('des-next').addEventListener('click', () => newRound());
