@@ -419,8 +419,10 @@ let aboutWelcome = false;
 function setAbout(open, welcome = false) {
   aboutWelcome = welcome;
   $('about').hidden = !open;
+  $('about').classList.toggle('welcome', welcome);
   $('btn-about').classList.toggle('on', open);
-  if (open) aboutStep(welcome ? 1 : 2);
+  // On arrival: just the question; the ? button opens the whole thing.
+  if (open) aboutStep(1);
 }
 $('about-close').addEventListener('click', () => setAbout(false));
 // "Show me": the how-to, step by step, on the real screen.

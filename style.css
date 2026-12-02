@@ -802,3 +802,6 @@ body.crew #timebar .crew-count.crew-only { display: inline-flex !important; }
 .about-sources summary:focus:not(:focus-visible) { outline: none; }
 
 .ln.trail { border-top: 2.5px solid #7c3aed; }
+
+/* About on arrival: only the question and the intro; the cards and sources come with ?. */
+#about.welcome #about-step-1 .about-grid, #about.welcome .about-sources { display: none; }
