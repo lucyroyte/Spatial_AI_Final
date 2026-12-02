@@ -822,7 +822,10 @@ function renderLive() {
   // Robot-only controls step aside while a human crew keeps the park.
   const crew = model.workforce === 'humans';
   document.body.classList.toggle('crew', crew);
-  if (crew) $('crew-count').textContent = `Crew on site: ${model.robots().filter((r) => r.human && !['docked', 'off'].includes(r.state)).length}`;
+  if (crew) {
+    const all = model.robots().filter((r) => r.human), on = all.filter((r) => !['docked', 'off'].includes(r.state)).length;
+    $('crew-count').innerHTML = `<i class="dot"></i><b>${on}</b><span>of ${all.length} crew on site</span>`;
+  }
   for (const b of document.querySelectorAll('[data-who]')) b.classList.toggle('on', whoChosen ? b.dataset.who === model.workforce : false);
 }
 setInterval(renderLive, 400);

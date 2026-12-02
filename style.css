@@ -780,3 +780,9 @@ body.evolving #right-rail, body.evolving #left-rail { display: none; }
 #cams-map { width: 100%; height: auto; display: block; border-radius: 10px; margin-top: 4px; background: #0b1220; }
 .cams-map-note { font-size: 11.5px; margin: 6px 0 0; }
 .cams-side { overflow-y: auto; }
+/* Crew on site: a chip in the crew's blue, like the panels' "human crew" dot. */
+#timebar .crew-count { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 9px; background: #e8efff; border: 1px solid #b9cbf5; color: #1f3d2e; font: 600 13px "DM Sans", system-ui, sans-serif; }
+#timebar .crew-count .dot { width: 9px; height: 9px; border-radius: 50%; background: #1f5fd1; }
+#timebar .crew-count b { font-size: 16px; color: #1f5fd1; font-variant-numeric: tabular-nums; }
+#timebar .crew-count span { color: #3c4f6b; }
+body.crew #timebar .crew-count.crew-only { display: inline-flex !important; }
