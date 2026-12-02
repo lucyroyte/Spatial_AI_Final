@@ -1,9 +1,9 @@
 # Agents in Place: Central Park
 
-**Spatial AI (A6596-1), Columbia GSAPP, Fall 2026. Final project.** Lucinda Royte, Jieyi Shang. Instructor: William Martin.
+**Spatial AI, Columbia GSAPP. Final project.** Lucinda Royte, Jieyi Shang. Instructor: William Martin.
 
 **Live:** https://lucyroyte.github.io/Spatial_AI_Final/  
-**Semantic model:** [SEMANTIC_MODEL.md](SEMANTIC_MODEL.md) · **Application spec:** [SPEC.md](SPEC.md)
+**Semantic model:** [semantic-model.md](semantic-model.md) · **Application spec:** [SPEC.md](SPEC.md)
 
 A single-page three.js simulation, set on a real section of Central Park: the Lake and the Ramble, built from NYC Open Data. People and dogs wander, row boats, break fences, drop litter and feed the ducks. Grass, weeds and duckweed grow. Rain floods low ground and can make the lake overflow. A robot controller sends out mowers, stewards and skimmers from a charging center to keep all three areas presentable for most of the day. An **environment designer** generates variations of the park's layout, runs them side by side or evolves them over epochs, and scores how the agents do in each.
 
