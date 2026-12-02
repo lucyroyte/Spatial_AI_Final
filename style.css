@@ -735,3 +735,20 @@ body.evolving #right-rail, body.evolving #left-rail { display: none; }
 
 /* About: which top-bar button each idea lives under. */
 .go-tab { font: 600 10.5px "DM Sans", system-ui, sans-serif; letter-spacing: .02em; vertical-align: 3px; margin-left: 6px; padding: 2px 8px; border-radius: 999px; background: #1f3d2e; color: #fff; }
+
+/* Time bar: the same type, sizes and colours as the icon bars and panels. */
+#timebar { border: 1px solid var(--border); border-radius: 14px; padding: 6px 8px; gap: 6px; font-family: "DM Sans", system-ui, sans-serif; }
+#timebar .group { gap: 6px; align-items: center; }
+#timebar button, #timebar .budget input { font: 600 13px "DM Sans", system-ui, sans-serif; height: 32px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--border); background: #fff; color: #23382b; }
+#timebar button:hover { background: #f1f4ef; }
+#timebar button.on, #timebar button.play, #timebar #btn-auto.on { background: #1f3d2e; border-color: #1f3d2e; color: #fff; }
+#timebar button.play { padding: 0 16px; }
+#timebar .speed { display: inline-flex; }
+#timebar .speed button { border-radius: 0; margin-left: -1px; padding: 0 10px; }
+#timebar .speed button:first-child { border-radius: 9px 0 0 9px; margin-left: 0; }
+#timebar .speed button:last-child { border-radius: 0 9px 9px 0; }
+#timebar .tb-clock { font: 600 13px "DM Sans", system-ui, sans-serif; color: #23382b; padding: 0 6px; }
+#timebar .group-label { font: 600 13px "DM Sans", system-ui, sans-serif; letter-spacing: 0; text-transform: none; color: #6b7a6e; }
+#timebar .budget { font: 600 13px "DM Sans", system-ui, sans-serif; color: #6b7a6e; gap: 4px; display: inline-flex; align-items: center; }
+#timebar .budget input { width: 62px; padding: 0 8px; font-weight: 500; }
+#timebar .crew-count { font: 600 13px "DM Sans", system-ui, sans-serif; color: #23382b; }
