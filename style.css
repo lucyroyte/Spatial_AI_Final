@@ -605,7 +605,6 @@ h1, h2, h3, #legend h4, .about-grid h3, .cams-side h3, #designer h3, .des-card h
 .crew-only { display: none !important; }
 body.crew .crew-only { display: revert !important; }
 body.crew .robots-only, body.crew #btn-auto, body.crew label.budget { display: none !important; }
-body.crew #icons-left [data-open="robots"] svg { opacity: .45; }
 .crew-note { margin: 8px 0 2px; font-size: 12px; color: var(--muted); line-height: 1.45; }
 .crew-count { font-size: 12px; font-weight: 650; color: #1f5fd1; padding: 0 4px; white-space: nowrap; }
 
@@ -786,3 +785,6 @@ body.evolving #right-rail, body.evolving #left-rail { display: none; }
 #timebar .crew-count b { font-size: 16px; color: #1f5fd1; font-variant-numeric: tabular-nums; }
 #timebar .crew-count span { color: #3c4f6b; }
 body.crew #timebar .crew-count.crew-only { display: inline-flex !important; }
+/* Icon bars: every icon and label in the same dark green. */
+.iconbar button, .iconbar button svg, .iconbar button span { color: #1f3d2e; opacity: 1; }
+.iconbar button.on, .iconbar button.on svg, .iconbar button.on span { color: #fff; }
