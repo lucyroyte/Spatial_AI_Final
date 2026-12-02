@@ -667,41 +667,21 @@ body:has(#cams:not([hidden])) .iconbar { visibility: hidden; }
 .pv .bar i { display: block; height: 100%; background: #1f3d2e; border-radius: 3px; }
 .pv .bar.know i { background: #0f7b7b; }
 
-/* Evolve: a docked panel on the right, so the 3D park stays in view and
-   shows the chosen layout. */
-.sheet.dock { left: auto; right: 86px; top: 92px; bottom: 84px; transform: none; width: 340px; max-height: none; padding: 0; z-index: 6;
+/* Evolve: a docked panel on the right, wide enough for the full designer,
+   so the 3D park stays in view on the left and shows the chosen layout. */
+.sheet.dock { left: auto; right: 86px; top: 92px; bottom: 84px; transform: none; width: min(700px, calc(100vw - 520px)); max-height: none; padding: 0; z-index: 6;
   display: flex; flex-direction: column; overflow: hidden; background: #fff; border-radius: 14px; backdrop-filter: none; }
 .sheet.dock[hidden] { display: none; }
-.sheet.dock .panel-head { padding: 12px 14px 8px; border-bottom: 3px solid #1f3d2e; font-family: "Fraunces", Georgia, serif; font-variation-settings: "SOFT" 100, "opsz" 36; font-size: 17px; font-weight: 600; }
-.sheet.dock .sheet-body { flex: 1; overflow-y: auto; padding: 10px 14px 14px; scrollbar-width: thin; }
-body.evolving #right-rail { display: none; }
-#designer .des-tabs { margin: 0 0 8px; padding: 3px; border: 0; background: #eef1ec; border-radius: 10px; }
-#designer .des-tabs button { flex: 1; border: 0; background: transparent; border-radius: 8px; padding: 6px 4px; }
-#designer .des-tabs button.on { background: #1f3d2e; color: #fff; }
-#designer details.des-test { margin: 0 0 8px; font-size: 12px; }
-#designer details summary { cursor: pointer; color: var(--muted); font-size: 12px; }
-#designer .des-settings { display: grid; gap: 6px; margin: 8px 0 4px; }
-#designer .des-settings label { justify-content: space-between; }
-#designer .small { font-size: 11.5px; margin: 4px 0 8px; line-height: 1.4; }
-#designer .des-pair { grid-template-columns: 1fr; gap: 8px; }
-#designer .des-card { cursor: pointer; border: 1.5px solid var(--border); border-radius: 12px; padding: 10px 12px; transition: border-color .15s, box-shadow .15s; }
+.sheet.dock .panel-head { padding: 12px 16px 8px; border-bottom: 3px solid #1f3d2e; font-family: "Fraunces", Georgia, serif; font-variation-settings: "SOFT" 100, "opsz" 36; font-size: 17px; font-weight: 600; }
+.sheet.dock .sheet-body { flex: 1; overflow-y: auto; padding: 10px 16px 16px; scrollbar-width: thin; }
+body.evolving #right-rail, body.evolving #left-rail { display: none; }
+#designer .des-hint { margin: 4px 0 8px; padding: 6px 10px; border-radius: 8px; background: #eef5ee; font-size: 12.5px; }
+#designer .des-pair { grid-template-columns: 1fr 1fr; }
+#designer .des-card { cursor: pointer; border: 1.5px solid var(--border); border-radius: 12px; transition: border-color .15s, box-shadow .15s; }
 #designer .des-card:hover { border-color: #9fb4a3; }
 #designer .des-card.on { border-color: #1f3d2e; box-shadow: 0 0 0 3px rgba(31, 61, 46, 0.14); }
 #designer .des-card.on .des-card-head b::after { content: "on the park"; margin-left: 8px; font: 600 10px "DM Sans", sans-serif; color: #fff; background: #1f3d2e; padding: 2px 6px; border-radius: 999px; vertical-align: 2px; }
-#designer .des-total { font-size: 20px; }
-#designer .des-change { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 2px; }
-#designer .chg { font-size: 11.5px; padding: 2px 8px; border-radius: 999px; background: #eef1ec; color: #33463a; }
-#designer .chg.minus { background: #fde8e8; color: #b91c1c; }
-#designer .chg.plus { background: #e3f5e8; color: #15803d; }
-#designer .des-scores > div { grid-template-columns: 54px 1fr 48px; }
-#designer .des-actions button { flex: 1; }
-#designer .des-row { gap: 6px; }
-#designer .des-row select { flex: 1; }
-#designer .des-chartbox { margin: 4px 0 8px; }
-#designer #des-epochs-list { font-size: 12px; padding-left: 16px; margin: 8px 0; }
-#designer details.des-more { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 8px; }
-#designer #des-tried { font-size: 11px; width: 100%; border-collapse: collapse; }
-#designer #des-tried td, #designer #des-tried th { padding: 2px 3px; text-align: left; }
+#designer #des-auto .des-pair { grid-template-columns: 1fr 1fr; }
 .env-mark { font: 600 11.5px "DM Sans", system-ui, sans-serif; padding: 3px 8px; border-radius: 999px; color: #fff; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,.25); pointer-events: none; }
 .env-mark.remove { background: #dc2626; }
 .env-mark.add { background: #16a34a; }

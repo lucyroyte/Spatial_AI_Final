@@ -429,7 +429,7 @@ $('about-back').addEventListener('click', () => aboutStep(1));
 setAbout(true);
 const designer = setupDesigner({
   model, toast,
-  preview(p) { view.setInsets(84, p ? 440 : 84); view.setEnvPreview(p); if (!p) view.flyBack(); },
+  preview(p) { view.setInsets(84, p ? Math.min(700, innerWidth - 520) + 100 : 84); view.setEnvPreview(p); if (!p) view.flyBack(); },
   openInPark(env, label) {
     model.reset(env);
     $('budget').value = model.budget / 1000;
