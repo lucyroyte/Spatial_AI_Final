@@ -436,6 +436,7 @@ const designer = setupDesigner({
     select(null);
     setOverlay(view.knowledge.mode);
     renderLog();
+    if (!playing) run('play');
     toast(`${label} is now running in the park. Reset returns to the example scene.`, true);
   },
 });

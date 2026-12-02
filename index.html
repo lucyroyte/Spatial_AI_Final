@@ -320,7 +320,13 @@
     </div>
     <div class="sheet-body">
       <p class="muted des-intro">You are the designer. An environment is which of the 32 signposts stand (green dots), which lawns are closed (red), and the total budget: signposts cost $2k each and the rest buys robots. Each environment is scored by running it: half for visitors (places seen, on time), half for the park (time presentable), minus 0.04 points per $1k spent. Red shading on the maps is where agents walked.</p>
-      <p class="des-hint"><b>Click a card</b> to see that layout on the 3D park: changed signposts and lawns are marked, and the camera flies to them.</p>
+      <ol id="des-guide" class="des-steps">
+        <li data-step="1"><b>1</b><span>Set the test<small>hours, visitors, weather</small></span></li>
+        <li data-step="2"><b>2</b><span>A and B run<small>about 20 seconds</small></span></li>
+        <li data-step="3"><b>3</b><span>Show each on 3D<small>◎ on a card</small></span></li>
+        <li data-step="4"><b>4</b><span>Keep one<small>✓ or try two more</small></span></li>
+        <li data-step="5"><b>5</b><span>Run in park<small>▶ starts time</small></span></li>
+      </ol>
       <div class="des-settings">
         <label>Test run <select id="des-steps"><option value="120">2 hours</option><option value="240" selected>4 hours</option><option value="480">8 hours</option></select></label>
         <label>Visitors <input id="des-visitors" type="number" min="5" max="80" value="30"></label>

@@ -113,15 +113,30 @@ export function setupDesigner({ model, openInPark, preview, toast }) {
     g.strokeStyle = '#facc15'; g.lineWidth = 2; g.beginPath(); g.arc(T.X(c.x), T.Y(c.y), 5, 0, Math.PI * 2); g.stroke();
   }
 
+  // The numbered guide at the top: which step the designer is on.
+  function step(n) {
+    for (const li of document.querySelectorAll('#des-guide li')) { const k = Number(li.dataset.step); li.classList.toggle('now', k === n); li.classList.toggle('done', k < n); }
+  }
+  // Changing the test only applies from the next round: say so on the button.
+  let roundTest = null;
+  function pending() {
+    const p = roundTest && roundTest !== testKey();
+    $('des-next').classList.toggle('pulse', !!p);
+    $('des-next').textContent = p ? '↻ Run again with the new test' : 'Neither: try two more';
+  }
+  for (const id of ['des-steps', 'des-visitors', 'des-rain']) $(id).addEventListener('change', pending);
+
   // Which card's layout is on the 3D park, and what it is compared with.
   let shown = null;
   const parentOf = (key) => (key === 'best' ? baseEnv(model) : pair && pair.parent);
-  function show(key, fly = true) {
+  function show(key, byHand = false, fly = true) {
     const it = key === 'best' ? current : pair && pair[key];
     if (!it) return;
     shown = key;
     preview({ env: it.env, parent: parentOf(key), fly });
     for (const c of document.querySelectorAll('#designer .des-card')) c.classList.toggle('on', c.id === `card-${key}`);
+    for (const b of document.querySelectorAll('#designer [data-show]')) { const on = b.dataset.show === key; b.classList.toggle('on', on); b.textContent = on ? '● On the 3D park now' : '◎ Show on the 3D park'; }
+    if (byHand && !busy) step(4);
   }
 
   const bar = (v, cls = '') => `<span class="bar"><i class="${cls}" style="width:${Math.max(0, Math.min(100, v))}%"></i></span>`;
@@ -132,14 +147,15 @@ export function setupDesigner({ model, openInPark, preview, toast }) {
     el.innerHTML = `
       <div class="des-card-head"><b>${item.label}</b>${sc ? `<span class="des-total">${sc.total.toFixed(1)}${vs != null ? `<small class="${vs >= 0 ? 'up' : 'down'}">${vs >= 0 ? '+' : ''}${vs.toFixed(1)}</small>` : ''}</span>` : '<span class="des-run">running…</span>'}</div>
       <div class="des-change">${item.change}</div>
-      <canvas width="${W}" height="${H}"></canvas>
+      <button class="des-show${shown === opts.key ? ' on' : ''}" data-show="${opts.key}">${shown === opts.key ? '● On the 3D park now' : '◎ Show on the 3D park'}</button>
+      <div class="des-map"><canvas width="${W}" height="${H}"></canvas><button class="des-play" data-open="${opts.key}" title="Load this layout into the park and press Play">▶<span>Play in the park</span></button></div>
       <div class="des-env">${signs} signposts · closed: ${closed} · $${item.env.budget}k budget</div>
       ${sc ? `<div class="des-scores">
         <div><span>Visitors</span>${bar(sc.visitors)}<b>${sc.visitors}</b><small>${sc.places}% of places seen, ${sc.onTime}% on time, ${sc.left} visits</small></div>
         <div><span>Park</span>${bar(sc.park)}<b>${sc.park}</b><small>presentable: lawns ${sc.lawns}%, woods ${sc.woods}%, lake ${sc.lake}%</small></div>
         <div><span>Spent</span>${bar(sc.spent / 3.2, 'cost')}<b>$${sc.spent}k</b><small>${sc.robots.mower} mowers, ${sc.robots.steward} stewards, ${sc.robots.skimmer} skimmers, ${sc.signs} signs</small></div>
-      </div>` : '<div class="des-scores muted">Running the park with this layout…</div>'}
-      <div class="des-actions">${opts.keep ? `<button data-keep="${opts.keep}" ${sc ? '' : 'disabled'}>Keep this one</button>` : ''}<button data-open="${opts.key}">Open in park</button></div>`;
+      </div>` : '<div class="des-scores muted"><div class="des-wait"><i></i></div>Running the park with this layout (about 20 s)…</div>'}
+      <div class="des-actions">${opts.keep ? `<button data-keep="${opts.keep}" class="primary" ${sc ? '' : 'disabled'} title="Make two new variations from this one">✓ Keep this one</button>` : ''}<button data-open="${opts.key}" class="des-go" title="Load this layout into the park and start time">▶ Run in park</button></div>`;
     drawMap(el.querySelector('canvas'), item, parentOf(opts.key));
     el.classList.toggle('on', shown === opts.key);
     el._item = item;
@@ -160,6 +176,7 @@ export function setupDesigner({ model, openInPark, preview, toast }) {
     if (busy) return;
     busy = true; round++;
     const a = mutate(current.env, space, rand), b = mutate(current.env, space, rand);
+    roundTest = testKey(); pending(); step(2);
     pair = {
       parent: current.env,
       a: { env: a.env, change: a.change, label: `Round ${round} · A` },
@@ -171,6 +188,7 @@ export function setupDesigner({ model, openInPark, preview, toast }) {
     try {
       await Promise.all([evaluate(pair.a), evaluate(pair.b), scoreCurrent()]);
       card($('card-a'), pair.a, { key: 'a', keep: 'a', vs: current }); card($('card-b'), pair.b, { key: 'b', keep: 'b', vs: current });
+      step(3);
       $('des-man-note').textContent += ` The small number is the change from the environment they came from (${current.score.total.toFixed(1)}).`;
     } catch (err) { toast(err.message); }
     busy = false;
@@ -269,8 +287,9 @@ export function setupDesigner({ model, openInPark, preview, toast }) {
       if (it) { open(false); openInPark(withTest(it.env), it.label); }
       return;
     }
+    const sb = ev.target.closest('[data-show]'); if (sb) return show(sb.dataset.show, true);
     const cd = ev.target.closest('.des-card');
-    if (cd && cd.id.startsWith('card-') && !ev.target.closest('button')) show(cd.id.slice(5));
+    if (cd && cd.id.startsWith('card-') && !ev.target.closest('button')) show(cd.id.slice(5), true);
   });
   $('des-next').addEventListener('click', () => newRound());
   $('des-restart').addEventListener('click', () => {
