@@ -196,6 +196,9 @@ function renderInspector() {
     $('insp-body').innerHTML = '<p class="muted"><b>Click</b> a person, dog, boat, robot, lawn, fence or litter to see it here. <b>Double-click</b> someone who moves to zoom in and follow; <b>Esc</b> zooms back out.</p>';
     return;
   }
+  if (e.kind === 'person' && e.plan) { renderPerson(e); return; }
+  view.setDistance(null);
+  $('inspector').classList.remove('person');
   const d = describe(e);
   $('insp-kind').textContent = d.title;
   const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
@@ -761,3 +764,80 @@ function markSeen() {
 }
 for (const b of document.querySelectorAll('#viewbar [data-view]')) b.addEventListener('click', () => { if (view.knowledge.mode !== 'off') setOverlay('off'); setTimeout(markSeen); });
 for (const b of document.querySelectorAll('#perceive-card [data-overlay]')) b.addEventListener('click', () => setTimeout(markSeen));
+
+// ---------- a visitor, in sections ----------
+// Two kinds of position (the named place they're in, and coordinates on the
+// park grid) and two kinds of distance to their next goal (a straight line,
+// and the shortest walk along paths), both also drawn on the map.
+const distCache = new Map();
+function goalPoint(key) {
+  const pl = model.place(key), L = model.layout;
+  if (!pl) return null;
+  if (pl.kind === 'sight') return pl.at || pl;
+  if (pl.kind === 'lawn') { const l = L.lawns.find((x) => x.id === pl.regionId); return l?.anchor || null; }
+  if (pl.kind === 'woods') return L.woods.anchor || null;
+  return null;
+}
+function distances(e) {
+  const pl = e.plan, todo = pl.goals.filter((g) => !pl.done.includes(g));
+  const key = (pl.target && todo.includes(pl.target) ? pl.target : todo.find((g) => goalPoint(g))) || null;
+  const to = key && goalPoint(key);
+  if (!to) return null;
+  const L = model.layout, ck = `${e.id}:${L.cellAt(e)}:${key}`;
+  if (!distCache.has(ck)) {
+    const rt = model.route({ x: e.x, y: e.y, kind: 'person', id: e.id }, to, { maxExpand: 120000 });
+    let walk = null;
+    if (rt) { walk = 0; let a = e; for (const b of rt) { walk += Math.hypot(b.x - a.x, b.y - a.y); a = b; } }
+    distCache.clear();
+    distCache.set(ck, { rt, walk });
+  }
+  const { rt, walk } = distCache.get(ck);
+  return { key, label: model.place(key)?.label || key, to, straight: Math.hypot(to.x - e.x, to.y - e.y), walk, rt, knows: e.mind.byKey.has(key) };
+}
+function renderPerson(e) {
+  const pl = e.plan, L = model.layout, ft = (v) => `${Math.round(v).toLocaleString()} ft`;
+  const used = model.time - pl.startT, ps = e.personality;
+  const often = (v) => (v > 0.5 ? 'often' : v > 0.15 ? 'sometimes' : 'rarely');
+  const c = L.cellAt(e), col = c % L.cols, row = Math.floor(c / L.cols);
+  const d = distances(e);
+  view.setDistance(d && { from: e, to: d.to, route: d.rt });
+  const status = { exploring: 'Exploring to find places', heading: `Heading to ${e.mind.byKey.get(pl.target)?.label || 'a place'}`, returning: `Going back to ${e.mind.byKey.get('start')?.label || 'the start'}` }[pl.status];
+  $('inspector').classList.add('person');
+  $('insp-kind').innerHTML = `Visitor ${e.id} <i class="act ${e.activity}">${e.activity}</i>`;
+  const following = view.follow?.id === e.id, knowing = view.knowledge.mode === 'agent';
+  $('insp-body').innerHTML = `
+    <div class="pv-btns">
+      <button data-zoom="${following ? 'out' : 'in'}">${following ? 'Zoom out' : 'Follow'}</button>
+      <button data-know class="${knowing ? 'on' : ''}">${knowing ? 'Hide their map' : 'Their map'}</button>
+    </div>
+    <section class="pv"><h4>Where</h4>
+      <div class="pv-row"><span>Place</span><b>${regionName(e.location)}</b></div>
+      <div class="pv-row"><span>Coordinates</span><b>${fmt(e.x, 0)}, ${fmt(e.y, 0)} ft</b></div>
+      <div class="pv-row"><span>Grid cell</span><b>col ${col}, row ${row}</b></div>
+    </section>
+    ${d ? `<section class="pv"><h4>To ${d.label}</h4>
+      <div class="pv-row"><span><i class="ln dash"></i>Straight line</span><b>${ft(d.straight)}</b></div>
+      <div class="pv-row"><span><i class="ln solid"></i>Walking route</span><b>${d.walk != null ? ft(d.walk) : 'no way through'}</b></div>
+      <p class="pv-note">${d.knows ? 'They know where it is.' : "They don't know where it is yet."}${d.walk ? ` Walking takes ${(d.walk / Math.max(1, d.straight)).toFixed(1)}× the straight-line distance.` : ''}</p>
+    </section>` : ''}
+    <section class="pv"><h4>Goals</h4>
+      <div class="chips">${pl.goals.map((g) => `<span class="chip${pl.done.includes(g) ? ' done' : ''}">${pl.done.includes(g) ? '✓' : '○'} ${model.place(g)?.label || g}</span>`).join('')}</div>
+      <div class="pv-row"><span>Now</span><b>${status}</b></div>
+      <div class="pv-row"><span>Time</span><b>${used} of ${pl.budget} min</b></div>
+      <div class="bar"><i style="width:${Math.min(100, (used / pl.budget) * 100)}%"></i></div>
+      <div class="pv-row"><span>Walked</span><b>${ft(pl.distance)}</b></div>
+    </section>
+    <section class="pv"><h4>What they know</h4>
+      <div class="pv-row"><span>Park seen</span><b>${fmt((e.mind.known / model.kcells) * 100, 1)}%</b></div>
+      <div class="bar know"><i style="width:${Math.min(100, (e.mind.known / model.kcells) * 100)}%"></i></div>
+      <div class="pv-row"><span>Landmarks</span><b>${e.mind.landmarks.length}</b></div>
+      <div class="pv-row"><span>Others met</span><b>${e.mind.others.size}</b></div>
+    </section>
+    <details class="pv"><summary>Habits</summary>
+      <div class="pv-row"><span>Litters</span><b>${often(ps.litterbug)}</b></div>
+      <div class="pv-row"><span>Breaks fences</span><b>${often(ps.fenceHopper)}</b></div>
+      <div class="pv-row"><span>Feeds the ducks</span><b>${ps.duckFeeder ? 'yes' : 'no'}</b></div>
+      <div class="pv-row"><span>Reports problems</span><b>${ps.reporter ? 'yes' : 'no'}</b></div>
+      <div class="pv-row"><span>Dog</span><b>${e.dogId || 'none'}</b></div>
+    </details>`;
+}

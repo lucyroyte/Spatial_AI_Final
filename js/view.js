@@ -1464,6 +1464,32 @@ export class View {
     return { x: rect.left + ((v.x + 1) / 2) * rect.width, y: rect.top + ((1 - v.y) / 2) * rect.height };
   }
 
+  // Two distances for the selected visitor: a dashed straight line to the
+  // goal and the walking route along the ground.
+  setDistance(d) {
+    if (!this.distGroup) {
+      this.distGroup = new THREE.Group();
+      this.distGroup.renderOrder = 6;
+      this.scene.add(this.distGroup);
+      this.distStraight = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({ color: '#f97316', dashSize: 10, gapSize: 7, depthTest: false, transparent: true }));
+      this.distWalk = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: '#1d4ed8', depthTest: false, transparent: true, opacity: 0.95 }));
+      this.distGoal = new THREE.Mesh(new THREE.RingGeometry(5, 8, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#f97316', depthTest: false, side: THREE.DoubleSide }));
+      this.distGroup.add(this.distStraight, this.distWalk, this.distGoal);
+    }
+    this.distGroup.visible = !!d;
+    if (!d) return;
+    const a = w(d.from.x, d.from.y, 4), b = w(d.to.x, d.to.y, 4);
+    // The straight line arcs a little so it reads apart from the route.
+    const pts = [];
+    for (let i = 0; i <= 24; i++) { const t = i / 24; const p = a.clone().lerp(b, t); p.y = Math.max(p.y, a.y + (b.y - a.y) * t) + Math.sin(Math.PI * t) * 12; pts.push(p); }
+    this.distStraight.geometry.setFromPoints(pts);
+    this.distStraight.computeLineDistances();
+    const rp = [w(d.from.x, d.from.y, 2.5)];
+    for (const q of d.route || []) rp.push(w(q.x, q.y, 2.5));
+    this.distWalk.geometry.setFromPoints(rp.length > 1 ? rp : [a, a]);
+    this.distGoal.position.copy(w(d.to.x, d.to.y, 1));
+  }
+
   // Area cameras: one fixed camera per area, drawn into the matching cell of
   // the camera grid (cells are see-through holes over the canvas).
   setAreaCams(cells) {
