@@ -823,8 +823,8 @@ function renderLive() {
   const crew = model.workforce === 'humans';
   document.body.classList.toggle('crew', crew);
   if (crew) {
-    const all = model.robots().filter((r) => r.human), on = all.filter((r) => !['docked', 'off'].includes(r.state)).length;
-    $('crew-count').innerHTML = `<i class="dot"></i><b>${on}</b><span>of ${all.length} crew on site</span>`;
+    const on = model.robots().filter((r) => r.human && !['docked', 'off'].includes(r.state)).length;
+    $('crew-count').innerHTML = `<i class="dot"></i><b>${on}</b><span>crew on site</span>`;
   }
   for (const b of document.querySelectorAll('[data-who]')) b.classList.toggle('on', whoChosen ? b.dataset.who === model.workforce : false);
 }
