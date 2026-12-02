@@ -586,25 +586,6 @@ function showPanel(side, key) {
   for (const b of document.querySelectorAll(`#icons-${side} [data-open]`)) b.classList.toggle('on', b.dataset.open === openPanel[side]);
 }
 for (const side of ['left', 'right']) for (const b of document.querySelectorAll(`#icons-${side} [data-open]`)) b.addEventListener('click', () => showPanel(side, b.dataset.open));
-// A guide beside each icon on hover: its name and what it opens.
-const iconTip = document.createElement('div');
-iconTip.className = 'icon-tip'; iconTip.hidden = true;
-document.body.appendChild(iconTip);
-for (const b of document.querySelectorAll('.iconbar [data-open]')) {
-  b.dataset.tip = b.title; b.removeAttribute('title');
-  const show = () => {
-    const r = b.getBoundingClientRect(), right = b.closest('.iconbar').classList.contains('right');
-    iconTip.innerHTML = `<b>${b.textContent.trim()}</b>${b.dataset.tip}`;
-    iconTip.classList.toggle('to-left', right);
-    iconTip.hidden = false;
-    iconTip.style.top = `${r.top + r.height / 2}px`;
-    iconTip.style.left = right ? '' : `${r.right + 14}px`;
-    iconTip.style.right = right ? `${innerWidth - r.left + 14}px` : '';
-  };
-  b.addEventListener('mouseenter', show); b.addEventListener('focus', show);
-  b.addEventListener('mouseleave', () => { iconTip.hidden = true; }); b.addEventListener('blur', () => { iconTip.hidden = true; });
-  b.addEventListener('click', () => { iconTip.hidden = true; });
-}
 openPanel.right = null; showPanel('right', 'live');
 showPanel('left', 'who'); // start with the robots-or-crew question open
 function railInsets() { view.setInsets(84, 84); }
