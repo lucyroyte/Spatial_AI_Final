@@ -788,3 +788,6 @@ body.crew #timebar .crew-count.crew-only { display: inline-flex !important; }
 /* Icon bars: every icon and label in the same dark green. */
 .iconbar button, .iconbar button svg, .iconbar button span { color: #1f3d2e; opacity: 1; }
 .iconbar button.on, .iconbar button.on svg, .iconbar button.on span { color: #fff; }
+/* About: the buttons centred, the byline centred on its own line below. */
+.about-foot { justify-content: center; }
+.about-foot > .muted, .about-foot > span { flex-basis: 100%; text-align: center; }
