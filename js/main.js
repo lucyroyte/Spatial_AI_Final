@@ -694,8 +694,9 @@ function camStatus(a) {
   for (const r of bots.slice(0, 2)) bits.push(`${r.id} ${r.state}`);
   if (mess) bits.push(`${mess} litter`);
   let level = mess > 3 ? 'bad' : mess > 0 ? 'warn' : 'ok', label = mess > 3 ? 'Messy' : mess > 0 ? 'Litter' : 'Clean';
-  if (a.lawn) {
-    const l = model.lawns.find((x) => x.id === a.lawn.id);
+  const l = a.lawn && model.lawns.find((x) => x.id === a.lawn.id);
+  if (a.lawn && !l) bits.push(`now ${{ pond: 'a pond', grove: 'woods' }[model.land?.[a.lawn.id]] || 'changed'}`);
+  if (l) {
     if (l.status !== 'open') { level = 'warn'; label = l.status === 'flooded' ? 'Flooded' : 'Closed'; }
     else if (l.grassHeight > 12) { level = level === 'bad' ? 'bad' : 'warn'; label = 'Needs mowing'; }
     bits.push(`grass ${l.grassHeight.toFixed(0)}″`);
