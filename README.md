@@ -1,6 +1,30 @@
 # Agents in Place: Central Park
 
-The semantic model is in [SEMANTIC_MODEL.md](SEMANTIC_MODEL.md). A single-page three.js simulation of the model in [SPEC.md](SPEC.md) (Lucinda Royte & Jieyi Shang), set on a real section of Central Park: the Lake and the Ramble, built from NYC Open Data. People and dogs wander, row boats, break fences, drop litter and feed the ducks. Grass, weeds and duckweed grow. Rain floods low ground and can make the lake overflow. A robot controller sends out mowers, stewards and skimmers from a charging center to keep all three areas presentable for most of the day. An **environment designer** generates variations of the park's layout, runs them side by side or evolves them over epochs, and scores how the agents do in each.
+**Spatial AI, Columbia GSAPP. Final project.** Lucinda Royte, Jieyi Shang. Instructor: William Martin.
+
+**Live:** https://lucyroyte.github.io/Spatial_AI_Final/  
+**Semantic model:** [semantic-model.md](semantic-model.md) · **Application spec:** [SPEC.md](SPEC.md)
+
+A single-page three.js simulation, set on a real section of Central Park: the Lake and the Ramble, built from NYC Open Data. People and dogs wander, row boats, break fences, drop litter and feed the ducks. Grass, weeds and duckweed grow. Rain floods low ground and can make the lake overflow. A robot controller sends out mowers, stewards and skimmers from a charging center to keep all three areas presentable for most of the day. An **environment designer** generates variations of the park's layout, runs them side by side or evolves them over epochs, and scores how the agents do in each.
+
+## How it answers the final brief
+
+| Requirement | In this model |
+| --- | --- |
+| Baseline simulation of a semantic model | The example scene: the Lake and the Ramble, with visitors, dogs, boats and the robot fleet |
+| Two notions of location | Position in feet; the region an occupant is in; its cell on the grid; and, in an agent's own map, a position relative to its landmarks |
+| Two notions of distance | Straight-line feet and walking distance along A* routes (both shown, and drawn on the map, for a selected visitor); travel time in minutes |
+| At least two kinds of spatial agent | Visitors (and their dogs), mower, steward and skimmer robots, and the human crew |
+| Limited knowledge, scanning | Cones of vision; each agent's own map of what it has seen |
+| Spatial memory | Landmarks (places, hindrances, issues, affordances) used to plan later routes and choices |
+| Goals and performance | Visitors: places seen and leaving on time. Robots and crew: lawns, Ramble and Lake presentable, cost, waits |
+| Planning ahead | A* routes on each agent's own map; heading back when the time or battery left only just covers the trip |
+| Environment | Physical; partially observable; multi-agent; dynamic (grass, weeds, duckweed grow; rain floods); non-deterministic (seeded randomness) |
+| Obstacles | Fences, closed lawns, ground under more than 3″ of water, other agents |
+| Hindrances and affordances | Slower on lawns, in the Ramble and in standing water; signposts, gaps in the fence and the maintenance gate |
+| Generate environments: manual | Evolve → side by side: two variations run, the designer keeps one, two more are made from it |
+| Generate environments: automated | Evolve → automatically, for a given number of epochs |
+| Real-world data, three dimensions + time | NYC Open Data, elevation drawn in 3D, a minute-by-minute park day |
 
 ## Thesis
 
