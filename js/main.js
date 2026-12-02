@@ -431,7 +431,8 @@ const tourCards = [...document.querySelectorAll('#about-step-2 .about-grid > sec
 });
 const tour = setupTour({ cards: tourCards, onOpen() { if ($('designer') && !$('designer').hidden) $('designer-close').click(); if (!$('rvp').hidden) setRvp(false); } });
 $('about-tour').addEventListener('click', () => { setAbout(false); tour.start(0); });
-$('about-start').addEventListener('click', () => setAbout(false));
+// From the welcome page, Start exploring walks through the buttons one step at a time.
+$('about-start').addEventListener('click', () => { const first = aboutWelcome; setAbout(false); if (first) tour.start(0); });
 // Two steps: what this is, then how to use it.
 function aboutStep(n) {
   $('about-step-1').hidden = n !== 1; $('about-step-2').hidden = n !== 2;
