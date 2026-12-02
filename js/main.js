@@ -726,3 +726,16 @@ function renderLive() {
 }
 setInterval(renderLive, 400);
 renderLive();
+
+// View switch above the park (replaces the dropdown).
+for (const b of document.querySelectorAll('#viewbar [data-view]')) b.addEventListener('click', () => {
+  if (!$('cams').hidden) setCams(false);
+  const sel = $('scene-preset'); sel.value = b.dataset.view; sel.dispatchEvent(new Event('change'));
+});
+function markView() {
+  const camsOn = !$('cams').hidden;
+  for (const b of document.querySelectorAll('#viewbar [data-view]')) b.classList.toggle('on', !camsOn && b.dataset.view === $('scene-preset').value);
+}
+$('scene-preset').addEventListener('change', markView);
+$('btn-cams').addEventListener('click', () => setTimeout(markView));
+$('cams-close').addEventListener('click', () => setTimeout(markView));
