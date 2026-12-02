@@ -2,7 +2,7 @@
 import { Model, RULES } from './model.js';
 import { View } from './view.js';
 import { loadLayout } from './layout.js';
-import { drawRobotMap, ROBOT_COLORS, batteryColor } from './monitor.js';
+import { drawRobotMap, ROBOT_COLORS, batteryColor, drawParkBase } from './monitor.js';
 import { OVERLAYS, LANDMARK_COLORS } from './knowledge.js';
 import { setupDesigner } from './designer-ui.js';
 import { setupTour } from './tour.js';
@@ -724,6 +724,43 @@ function renderCams() {
   if (model.duckweedCover() > 35) todo.push('Skim duckweed on the Lake');
   $('cams-todo').innerHTML = todo.length ? todo.map((t) => `<li>${t}</li>`).join('') : '<li class="done">Nothing to fix. Robots are on top of it.</li>';
 }
+// Where each camera stands and what it looks at, on a small map of the park.
+// Matches view.setAreaCams: each camera sits south-west of its area, looking
+// north-east at it.
+let camHover = -1;
+function drawCamMap() {
+  const c = $('cams-map'); if (!c || !camCells.length) return;
+  // Drawn at the size it is shown, so the numbers stay readable.
+  const k0 = Math.max(1, devicePixelRatio || 1), cw = c.clientWidth || 260;
+  c.width = Math.round(cw * k0); c.height = Math.round(cw * 0.88 * k0);
+  const g = c.getContext('2d'), W = c.width, H = c.height, s = k0;
+  const T = drawParkBase(g, model.layout, W, H, 6 * s);
+  camCells.forEach(({ a }, i) => {
+    const d = a.dist || 150, k = d / Math.hypot(0.42, 0.62, 0.66);
+    const cx = a.at.x - 0.42 * k, cy = a.at.y - 0.66 * k;            // the camera, on the ground plan
+    const X = T.X(a.at.x), Y = T.Y(a.at.y), CX = T.X(cx), CY = T.Y(cy);
+    const ang = Math.atan2(Y - CY, X - CX), len = Math.max(Math.hypot(X - CX, Y - CY) * 1.6, 34 * s), half = 0.38;
+    const on = i === camHover;
+    // The field of view, as a wedge from the camera.
+    g.beginPath(); g.moveTo(CX, CY);
+    g.arc(CX, CY, len, ang - half, ang + half); g.closePath();
+    g.fillStyle = on ? 'rgba(159, 224, 176, 0.55)' : 'rgba(159, 224, 176, 0.22)'; g.fill();
+    g.strokeStyle = on ? '#9fe0b0' : 'rgba(159, 224, 176, 0.6)'; g.lineWidth = (on ? 1.8 : 1) * s; g.stroke();
+    // The camera itself, numbered.
+    g.beginPath(); g.arc(CX, CY, (on ? 11 : 9) * s, 0, Math.PI * 2);
+    g.fillStyle = on ? '#9fe0b0' : '#1f3d2e'; g.fill();
+    g.strokeStyle = '#f4f1e6'; g.lineWidth = 1.5 * s; g.stroke();
+    g.fillStyle = on ? '#1f3d2e' : '#fff'; g.font = `700 ${9.5 * s}px "DM Sans", system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(String(i + 1).padStart(2, '0'), CX, CY + 0.5 * s);
+    // The hovered one names its area.
+    if (on) {
+      g.font = `600 ${11 * s}px "DM Sans", system-ui, sans-serif`;
+      const tw = g.measureText(a.name).width + 12 * s, lx = Math.min(W - tw - 4 * s, Math.max(4 * s, X - tw / 2)), ly = Math.max(4 * s, Y - 26 * s);
+      g.fillStyle = '#f4f1e6'; g.beginPath(); g.roundRect(lx, ly, tw, 18 * s, 9 * s); g.fill();
+      g.fillStyle = '#1f3d2e'; g.textAlign = 'left'; g.fillText(a.name, lx + 6 * s, ly + 9.5 * s);
+    }
+  });
+}
 function setCams(open) {
   $('cams').hidden = !open;
   $('btn-cams').classList.toggle('on', open);
@@ -736,11 +773,14 @@ function setCams(open) {
     el.className = 'cam';
     el.innerHTML = `<i class="tag">CAM ${String(i + 1).padStart(2, '0')}</i><div class="view"></div><footer></footer>`;
     el.addEventListener('click', () => { setCams(false); view.focus(a.at.x, a.at.y, 320); });
+    el.addEventListener('mouseenter', () => { camHover = i; drawCamMap(); });
+    el.addEventListener('mouseleave', () => { camHover = -1; drawCamMap(); });
     grid.appendChild(el);
     return { a, el, view: el.querySelector('.view'), foot: el.querySelector('footer') };
   });
   view.setAreaCams(camCells.map(({ a, view: v }) => ({ x: a.at.x, y: a.at.y, dist: a.dist, el: v })));
   renderCams();
+  drawCamMap();
 }
 $('btn-cams').addEventListener('click', () => setCams($('cams').hidden));
 $('cams-close').addEventListener('click', () => setCams(false));

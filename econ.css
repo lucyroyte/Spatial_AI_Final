@@ -245,3 +245,13 @@ input[type="number"] { width: 72px; }
 :root.embed .fold-note summary::after { content: " ▾"; }
 :root.embed .fold-note[open] summary::after { content: " ▴"; }
 :root.embed .fold-note summary:hover { background: #1f3d2e; color: #fff; border-color: #1f3d2e; }
+/* Embedded: the winner controls read as the card's main choice. */
+:root.embed label.crit { display: flex; align-items: center; gap: 12px; font: 600 14px "DM Sans", system-ui, sans-serif; color: #1f3d2e; margin: 0 0 12px; }
+:root.embed #crit { font: 600 14px "DM Sans", system-ui, sans-serif; color: #1f3d2e; padding: 9px 36px 9px 14px; border-radius: 12px; border: 1.5px solid #9fc7a8; background-color: #e3f0e5; max-width: 100%; cursor: pointer; }
+:root.embed #crit:hover { border-color: #1f3d2e; }
+:root.embed div.crit { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font: 600 13.5px "DM Sans", system-ui, sans-serif; color: #1f3d2e; margin-bottom: 4px; }
+:root.embed div.crit label { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; border: 1.5px solid #c9d8cc; background: #fff; font-weight: 600; cursor: pointer; }
+:root.embed div.crit label:has(input:checked) { background: #1f3d2e; border-color: #1f3d2e; color: #fff; }
+:root.embed div.crit input { accent-color: #9fe0b0; margin: 0; }
+:root.embed div.crit .muted { flex-basis: 100%; font-weight: 400; font-size: 12.5px; }
+:root.embed #winner { font-size: 15px; padding: 12px 16px; border-radius: 12px; background: #eef5ee; border-left: 5px solid #1f3d2e; margin-top: 12px; }
