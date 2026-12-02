@@ -361,7 +361,7 @@ function run(action, btn) {
   renderInspector();
 }
 
-document.querySelectorAll('#toolbar [data-action], #timebar [data-action], #left-rail [data-action]').forEach((b) => b.addEventListener('click', () => run(b.dataset.action, b)));
+document.querySelectorAll('#toolbar [data-action], #timebar [data-action], #left-rail [data-action], #viewbar [data-action]').forEach((b) => b.addEventListener('click', () => run(b.dataset.action, b)));
 $('insp-close').addEventListener('click', () => select(null));
 $('insp-body').addEventListener('click', (ev) => {
   if (ev.target.closest('[data-know]')) setOverlay(view.knowledge.mode === 'agent' ? 'off' : 'agent');
