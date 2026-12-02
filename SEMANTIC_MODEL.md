@@ -1,9 +1,10 @@
 # Semantic model: Agents in Place: Central Park
 
 *Designing a park for agents who only know what they've seen.*
-*Lucinda Royte and Jieyi Shang · Spatial AI, Columbia GSAPP, Fall 2026*
 
-Live simulation: <https://lucyroyte.github.io/Spatial_AI_Final/> · Full application spec: [SPEC.md](SPEC.md)
+**Spatial AI (A6596-1), Columbia GSAPP, Fall 2026. Final project.** Lucinda Royte, Jieyi Shang. Instructor: William Martin.
+
+**Live:** https://lucyroyte.github.io/Spatial_AI_Final/ · **Application spec:** [SPEC.md](SPEC.md) · **README:** [README.md](README.md)
 
 ---
 

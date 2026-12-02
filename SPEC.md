@@ -2,7 +2,9 @@
 
 *Designing a park for agents who only know what they've seen.*
 
-*Semantic model by Lucinda Royte and Jieyi Shang.*
+**Spatial AI (A6596-1), Columbia GSAPP, Fall 2026. Final project.** Lucinda Royte, Jieyi Shang. Instructor: William Martin.
+
+**Live:** https://lucyroyte.github.io/Spatial_AI_Final/ · **Semantic model:** [SEMANTIC_MODEL.md](SEMANTIC_MODEL.md)
 
 Create a single-page web application that visualizes the semantic model described below, given its entities, attributes, and associated rules. The scene is a stylized section of Central Park, inspired by the Lake and the Ramble, with lawns, a fenced woodland, and a lake joined by paths. People and their dogs move through the park, row boats on the lake, break fences, and leave litter, while grass, understory weeds, and duckweed grow. Rain can flood low ground and make the lake overflow. Robots mow and reseed the lawns, repair fences, weed the woods, pick up litter, and eat duckweed. Render a demonstrative example of this semantic model and give interactive means (a toolbar with buttons) to manipulate it according to the actions and rules given.
 
