@@ -800,3 +800,5 @@ body.crew #timebar .crew-count.crew-only { display: inline-flex !important; }
 .about-credit { line-height: 1.6; }
 .about-credit a { color: #1f3d2e; text-decoration: underline; text-underline-offset: 2px; }
 .about-sources summary:focus:not(:focus-visible) { outline: none; }
+
+.ln.trail { border-top: 2.5px solid #7c3aed; }

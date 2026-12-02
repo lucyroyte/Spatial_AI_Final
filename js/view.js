@@ -1553,6 +1553,20 @@ export class View {
     this.fly = { from: { pos: cam.clone(), tgt: tgt.clone() }, to: { pos, tgt: to }, t0: performance.now(), dur: 1100 };
   }
 
+  // A selected visitor's track: where they have walked so far.
+  setTrack(pts) {
+    if (!this.trackLine) {
+      this.trackLine = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: '#7c3aed', depthTest: false, transparent: true, opacity: 0.85 }));
+      this.trackLine.renderOrder = 6;
+      this.scene.add(this.trackLine);
+    }
+    const on = pts && pts.length > 1;
+    this.trackLine.visible = !!on;
+    if (!on) return;
+    this.trackLine.geometry.dispose();
+    this.trackLine.geometry = new THREE.BufferGeometry().setFromPoints(pts.map((q) => w(q.x, q.y, 2)));
+  }
+
   // Area cameras: one fixed camera per area, drawn into the matching cell of
   // the camera grid (cells are see-through holes over the canvas).
   setAreaCams(cells) {

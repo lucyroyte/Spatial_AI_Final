@@ -523,6 +523,9 @@ export class Model {
     const before = { x: p.x, y: p.y };
     const res = this.moveAlong(p, this.terrainSpeed(p));
     p.plan.distance += G.dist(before, p);
+    // Where this visitor has been, for its panel and the map.
+    const tk = p.track || (p.track = [{ x: before.x, y: before.y, t: this.time }]), last = tk[tk.length - 1];
+    if (Math.hypot(p.x - last.x, p.y - last.y) >= 5) { tk.push({ x: p.x, y: p.y, t: this.time }); if (tk.length > 2000) tk.splice(1, 1); }
     if (res === 'blocked') {
       // Bumped into something unseen: remember it and plan again.
       if (p.route[0]) { const c = this.layout.cellAt(p.route[0]); if (c >= 0) p.mind.mark(p.mind.kOfCell(c), this.cellKind(c, 'person'), this.time); }
