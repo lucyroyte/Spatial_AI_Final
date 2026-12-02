@@ -772,3 +772,7 @@ body.evolving #right-rail, body.evolving #left-rail { display: none; }
 .tour-go { margin-top: 8px; border: 0; background: none; color: #2f6b47; font-weight: 600; padding: 0; height: auto; cursor: pointer; }
 .tour-go:hover { text-decoration: underline; background: none; }
 
+/* How to use it: nine equal boxes, "Show me where" on the bottom line. */
+#about-step-2 .about-grid { grid-template-columns: repeat(3, 1fr); }
+#about-step-2 .about-grid > section { display: flex; flex-direction: column; }
+#about-step-2 .tour-go { margin-top: auto; padding-top: 8px; align-self: flex-start; }
