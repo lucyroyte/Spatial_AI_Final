@@ -50,7 +50,7 @@ export const DESIGN_FX = {
 
 // Parcels of the park, for the spatial ledger: each lawn, the Ramble, the
 // Lake, and the paths together.
-const parcelOf = (r) => (!r ? 'paths' : r.kind === 'path' ? 'paths' : r.id);
+const parcelOf = (r) => (!r ? 'paths' : r.kind === 'path' ? 'paths' : r.kind === 'grove' ? 'woods' : r.kind === 'pond' ? 'lake' : r.id);
 const WORKING = new Set(['traveling', 'mowing', 'reseeding', 'repairing', 'collecting', 'weeding', 'eating', 'patrolling']);
 const DAMAGE = ['trash', 'poop', 'hole', 'fence', 'turf'];
 

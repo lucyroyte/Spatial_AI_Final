@@ -22,6 +22,7 @@ export const COLORS = {
   mower: '#df5719', steward: '#f78336', skimmer: '#ffb05f',
   litter: ['#ff2bd6', '#ffe600', '#00e5ff', '#ff4d4d'], poop: '#5b3a1e', hole: '#3b2a1a',
   grassShort: '#adc26c', grassTall: '#35613a', worn: '#8a6a3f', straw: '#e6d6a2',
+  pond: '#3f7f96', grove: '#4f5a35', meadowTall: '#9aa35a',
   leafLitter: '#8d8762', weeds: '#7f9a52', path: '#dccfb2', meadow: '#869d60', planting: '#688653',
   building: '#b9b2a6', lakeBed: '#2d5560', water: '#3e8587', duckweed: '#789e53', select: '#22d3ee',
   standing_water: '#2f80ed', fenceWood: '#9a6b3f', broken: '#e11d48', pad: '#334155',
@@ -1177,6 +1178,7 @@ export class View {
       badge.element.textContent = badges.join(' · ');
       badge.visible = badges.length > 0;
     }
+    this.drawLand(m);
     const wu = this.regionMeshes.woods.material.userData.u;
     wu.uAmount.value = 0.08 + (m.woods.weedCover / 100) * 0.9;
 
@@ -1493,6 +1495,50 @@ export class View {
   // Evolve preview: show one environment's layout on the 3D park, with what
   // changed from its parent marked (signposts added or removed, lawns closed
   // or opened), and fly to the changes. null clears it.
+  // Lawns turned into ponds, woods or meadows: the previewed layout's, or the
+  // running park's. Ponds are painted as water, woods get trees, meadows
+  // look like long grass. Called every frame after the lawns are colored.
+  drawLand(m) {
+    const land = this.previewLand || m.land || {};
+    for (const l of m.layout.lawns) {
+      const kind = land[l.id];
+      if (!kind) continue;
+      const mesh = this.regionMeshes[l.id], u = mesh.material.userData.u;
+      mesh.userData.rope.visible = false; mesh.userData.badge.visible = false;
+      u.uHatch.value = 0;
+      if (kind === 'pond') { u.uBase.value.set(COLORS.pond); u.uAmount.value = 0; }
+      else if (kind === 'grove') { u.uBase.value.set(COLORS.grove); u.uAmount.value = 0.2; }
+      else if (kind === 'meadow') { u.uBase.value.set(COLORS.meadowTall); u.uAmount.value = 0.1; }
+    }
+    const groves = m.layout.lawns.filter((l) => land[l.id] === 'grove');
+    const key = groves.map((l) => l.id).join(',');
+    if (key === this.groveKey) return;
+    this.groveKey = key;
+    if (this.groveTrees) { this.scene.remove(this.groveTrees); this.groveTrees.traverse((o) => o.geometry?.dispose()); this.groveTrees = null; }
+    if (!groves.length) return;
+    // Young trees about every 25 ft across each new wood.
+    const L = m.layout, rand = G.mulberry32(7), pts = [];
+    for (const l of groves) for (const c of l.cells) {
+      const col = c % L.cols, row = (c - col) / L.cols;
+      if (col % 5 || row % 5) continue;
+      pts.push([L.cx(c) + (rand() - 0.5) * 14, L.cy(c) + (rand() - 0.5) * 14, 0.7 + rand() * 0.6]);
+    }
+    const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.4, 0.7, 1, 6), new THREE.MeshLambertMaterial({ color: '#69513b' }), pts.length);
+    const crowns = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshLambertMaterial({ color: '#3c693b' }), pts.length);
+    const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3();
+    const greens = ['#31583a', '#3c693b', '#50743e', '#65834a'].map(c3);
+    pts.forEach(([x, y, s], i) => {
+      const h = 18 * s;
+      M.compose(w(x, y, h * 0.3), Q, S.set(1.4, h * 0.6, 1.4)); trunks.setMatrixAt(i, M);
+      M.compose(w(x, y, h * 0.75), Q, S.set(8 * s, 7 * s, 8 * s)); crowns.setMatrixAt(i, M);
+      crowns.setColorAt(i, greens[i % greens.length]);
+    });
+    crowns.castShadow = true;
+    this.groveTrees = new THREE.Group();
+    this.groveTrees.add(trunks, crowns);
+    this.scene.add(this.groveTrees);
+  }
+
   setEnvPreview(p) {
     const k = this.knowledge;
     if (this.envGroup) {
@@ -1501,6 +1547,7 @@ export class View {
       this.envGroup.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
     }
     this.envGroup = null; this.envLabels = [];
+    this.previewLand = p ? p.env.land || {} : null;
     if (!p) { k.signOverride = null; return; }
     const m = this.model, all = m.allSignposts;
     k.signOverride = new Set(all.filter((_, i) => p.env.signs[i]).map((sp) => sp.id));
@@ -1525,6 +1572,17 @@ export class View {
       tag(sp.x, sp.y, `${now ? '+' : '×'} Signpost ${i + 1}`, now ? 'add' : 'remove');
       marks.push(sp);
     });
+    // Lawns whose land changed from the parent.
+    const LAND = { pond: 'Pond', grove: 'Woods', meadow: 'Meadow' };
+    const land = p.env.land || {}, wasLand = par ? par.land || {} : land;
+    for (const l of m.layout.lawns) {
+      const now = land[l.id], was = wasLand[l.id];
+      if (now === was) continue;
+      const a = l.anchor;
+      ring(a.x, a.y, 70, now ? '#2563eb' : '#16a34a');
+      tag(a.x, a.y, now ? `${LAND[now]}: ${l.name}` : `Lawn again: ${l.name}`, 'add');
+      marks.push(a);
+    }
     const closed = new Set(p.env.closed), wasClosed = new Set(par ? par.closed : p.env.closed);
     for (const l of m.lawns) {
       const c = closed.has(l.id), was = wasClosed.has(l.id);

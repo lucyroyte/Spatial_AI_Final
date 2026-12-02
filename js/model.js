@@ -37,7 +37,10 @@ export const RULES = {
   BUDGET: 150000,           // for robots; an environment's total budget also pays for its signposts
   SIGN_PRICE: 2000,
   // Hindrances and affordances for walkers: how fast a person moves on each kind of ground.
-  TERRAIN: { path: 1, lawn: 0.8, woods: 0.6, wet: 0.5 },   // wet: over 1" of standing water
+  TERRAIN: { path: 1, lawn: 0.8, woods: 0.6, grove: 0.6, wet: 0.5 },
+  // Turning a lawn into something else (env.land), per sq ft of the lawn.
+  // Estimates: digging a pond, planting a grove, seeding a meadow.
+  LAND_PRICE: { pond: 0.5, grove: 0.2, meadow: 0.05 },   // wet: over 1" of standing water
   WET_AT: 1,
   TRAIL_MINUTES: 240,
   CONTROLLER_EVERY: 5,
@@ -89,9 +92,17 @@ export class Model {
     this.lake = { ...L.lake, waterLevel: -2 };
     this.woods = { ...L.woods, weedCover: 40 };
     this.paths = L.paths.map((p) => ({ ...p, standingWater: 0, overflow: false }));
+    // What each lawn is (env.land): a lawn, unless the designer turned it into
+    // a pond (water nobody walks on), a grove (woods: slow walking, no mowing,
+    // blocks the view) or a meadow (never mowed, holds fewer people).
+    const land = env?.land || {};
+    this.land = land;
+    const asLawn = L.lawns.filter((l) => !land[l.id] || land[l.id] === 'meadow');
+    const other = (kind) => L.lawns.filter((l) => land[l.id] === kind).map((l) => ({ ...l, kind, standingWater: 0, status: 'open', overflow: false }));
+    this.ponds = other('pond'); this.groves = other('grove');
     // Starting wear comes from the bare soil the land cover shows on each lawn.
-    const small = L.lawns.filter((l) => l.elevation === 'low').sort((a, b) => a.area - b.area)[0] || L.lawns[L.lawns.length - 1];
-    this.lawns = L.lawns.map((l, i) => ({
+    const small = asLawn.filter((l) => l.elevation === 'low').sort((a, b) => a.area - b.area)[0] || asLawn[asLawn.length - 1];
+    this.lawns = asLawn.map((l, i) => ({
       ...l, grassHeight: Math.round((7 + this.rand() * 8) * 10) / 10, wear: Math.min(55, Math.round(8 + l.bareSoil * 150)),
       standingWater: 0, status: 'open', overflow: false, reseedTimer: 0, pendingReseed: false,
     }));
@@ -101,7 +112,7 @@ export class Model {
     sm.wear = 60; sm.grassHeight = 11;
     for (const l of this.lawns) if (env?.closed?.includes(l.id)) l.status = 'closed';
     this.smallLawn = sm;
-    this.regions = [this.lake, this.woods, ...this.paths, ...this.lawns];
+    this.regions = [this.lake, this.woods, ...this.paths, ...this.lawns, ...this.ponds, ...this.groves];
     this.byId = Object.fromEntries(this.regions.map((r) => [r.id, r]));
     this.regionByIndex = [];
     for (const r of this.regions) this.regionByIndex[r.index] = r;
@@ -127,7 +138,7 @@ export class Model {
 
     this.people = []; this.dogs = []; this.boats = []; this.litter = [];
     this.mowers = []; this.stewards = []; this.skimmers = [];
-    this.budget = env?.budget != null ? Math.max(0, env.budget * 1000 - this.signCost()) : RULES.BUDGET;
+    this.budget = env?.budget != null ? Math.max(0, env.budget * 1000 - this.signCost() - this.landCost()) : RULES.BUDGET;
     this.autoRobots = true;
     this.controllerNote = 'Watching the park.';
 
@@ -174,10 +185,17 @@ export class Model {
     this.history = [];
     if (env?.visitors) this.addVisitors(env.visitors);
     this.applyDesign(env?.design);
+    for (const l of this.lawns) if (land[l.id] === 'meadow') l.meadow = true;
     this.econReset();
     this.note(env ? `Environment loaded: ${this.signposts.length} signposts, ${env.closed?.length || 0} lawns closed, $${env.budget}k budget.` : 'Example scene loaded: the Lake and the Ramble, Central Park.');
   }
   signCost() { return this.signposts.length * RULES.SIGN_PRICE; }
+  // What turning lawns into ponds, groves and meadows cost, rounded to $1k.
+  landCost() {
+    let s = 0;
+    for (const l of this.layout.lawns) { const k = this.land?.[l.id]; if (k) s += l.area * (RULES.LAND_PRICE[k] || 0); }
+    return Math.round(s / 1000) * 1000;
+  }
 
   // An environment's weather plan, by minute of the day.
   stepWeatherPlan() {
@@ -298,6 +316,8 @@ export class Model {
     const r = this.byId[regionId];
     if (!r) return false;
     const k = agent.kind;
+    if (r.kind === 'pond') return false;
+    if (r.kind === 'grove' && k === 'mower') return false;
     if (k === 'skimmer' || k === 'boat') return r.kind === 'lake';
     if (r.kind === 'lake') return false;
     if (k === 'person') {

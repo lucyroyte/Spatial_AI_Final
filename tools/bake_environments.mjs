@@ -46,7 +46,10 @@ if (!isMainThread) {
   function summary(env) {
     const signs = env.signs.filter(Boolean).length;
     const closed = env.closed.length ? `${env.closed.length} lawn${env.closed.length > 1 ? 's' : ''} closed` : 'every lawn open';
-    return `${signs} of 32 signposts · ${closed} · $${env.budget}k budget`;
+    const land = Object.values(env.land || {});
+    const cnt = (k) => land.filter((v) => v === k).length;
+    const lt = [[cnt('pond'), 'pond'], [cnt('grove'), 'new wood'], [cnt('meadow'), 'meadow']].filter(([k]) => k).map(([k, w]) => n(k, w)).join(', ');
+    return `${lt ? `${lt} · ` : ''}${signs} of 32 signposts · ${closed} · $${env.budget}k budget`;
   }
   const n = (k, w) => `${k} ${w}${k === 1 ? '' : 's'}`;
   function why(p, ex, best) {
@@ -57,10 +60,13 @@ if (!isMainThread) {
     const signs = best.env.signs.filter(Boolean).length;
     if (signs <= 16) bits.push(`it took down ${32 - signs} of the 32 signposts`);
     else if (signs < 32) bits.push(`it kept ${signs} of the 32 signposts`);
+    const landOf = (k) => Object.entries(best.env.land || {}).filter(([, v]) => v === k).map(([id]) => lawnName[id]);
+    const list = (xs) => (xs.length > 3 ? `${xs.length} lawns, among them ${xs.slice(0, 3).join(', ')}` : xs.join(', '));
+    for (const [k, w] of [['pond', 'into ponds'], ['grove', 'into woods'], ['meadow', 'into meadow']]) { const xs = landOf(k); if (xs.length) bits.push(`it turned ${list(xs)} ${xs.length === 1 && k === 'pond' ? 'into a pond' : w}`); }
     if (closed.length) bits.push(`it closed ${closed.length > 4 ? `${closed.length} lawns, among them ${closed.slice(0, 3).join(', ')}` : closed.join(', ')}`);
     if (best.env.budget !== ex.env.budget) bits.push(`it ${best.env.budget > ex.env.budget ? 'raised' : 'cut'} the budget from $${ex.env.budget}k to $${best.env.budget}k`);
     const did = bits.length ? `To get there ${bits.join('; ')}.` : 'No variation beat the example park.';
-    return `${p.why} ${did} Visitors ${s.visitors} (${diff(s.visitors, e.visitors)} on the example park), park ${s.park} (${diff(s.park, e.park)}), spent $${s.spent}k (example $${e.spent}k); ${n(s.robots.mower, 'mower')}, ${n(s.robots.steward, 'steward')}, ${n(s.robots.skimmer, 'skimmer')}.`;
+    return `${p.why} ${did} Visitors ${s.visitors} (${diff(s.visitors, e.visitors)} on the example park), park ${s.park} (${diff(s.park, e.park)}), spent $${s.spent}k${s.land ? `, $${s.land}k of it on land` : ''} (example $${e.spent}k), lawns presentable ${s.lawns}% of the time (example ${e.lawns}%); ${n(s.robots.mower, 'mower')}, ${n(s.robots.steward, 'steward')}, ${n(s.robots.skimmer, 'skimmer')}.`;
   }
 
   const t0 = Date.now();

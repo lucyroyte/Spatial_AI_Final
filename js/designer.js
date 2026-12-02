@@ -6,6 +6,9 @@
 //           reads one learns where nearby places are)
 //   closed  lawns closed for restoration (obstacles to walkers, but no wear)
 //   budget  the total budget in $k; signposts cost $2k each, the rest buys robots
+//   land    what each lawn is: { lawnId: 'pond' | 'grove' | 'meadow' }, the
+//           rest stay lawns. This moves the park's land cover around: water,
+//           woods and meadow where there was mown grass. Paid from the budget.
 // plus the test conditions every candidate in a round shares: visitors,
 // weather and the random seed.
 //
@@ -25,7 +28,10 @@ export const DESIGN = {
   // How often a variation is a park-wide move instead of one to three small
   // changes, for each setting of "how wild".
   WILD: { gentle: 0, bold: 0.25, wild: 0.6 },
+  LAND: ['pond', 'grove', 'meadow'],
+  MIN_LAWNS: 8,           // lawns (or meadows) that must stay for visitors to sit on
 };
+const LAND_WORD = { pond: 'a pond', grove: 'woods', meadow: 'a meadow' };
 
 // The goal an environment is scored against:
 //   visitors  the visitors' share of the score, 0 to 1 (the park gets the rest)
@@ -36,6 +42,8 @@ export const DEFAULT_GOAL = { visitors: 0.5, cost: 1 };
 // kind of park, so evolving from the same example park under each gives a
 // series of parks that look and behave differently.
 export const PRESETS = [
+  { id: 'easy', label: 'Easiest to keep up', goal: { visitors: 0.25, cost: 1 }, test: { visitors: 30, rain: 'dry' },
+    why: 'The same visitors and dogs, and a park that is easier to keep presentable: upkeep counts three times as much as the visitors\' day.' },
   { id: 'balanced', label: 'Balanced', goal: { visitors: 0.5, cost: 1 }, test: { visitors: 30, rain: 'dry' },
     why: 'Visitors and upkeep count the same, and money counts a little.' },
   { id: 'visitors', label: 'Visitors first', goal: { visitors: 0.9, cost: 0.25 }, test: { visitors: 30, rain: 'dry' },
@@ -56,7 +64,7 @@ export const PRESETS = [
 export function baseEnv(model, test = {}) {
   return {
     signs: model.allSignposts.map(() => true),
-    closed: [],
+    closed: [], land: {},
     budget: (RULES.BUDGET + model.allSignposts.length * RULES.SIGN_PRICE) / 1000,
     visitors: test.visitors ?? 30, rain: test.rain ?? 'dry', seed: test.seed ?? 1,
     goal: { ...DEFAULT_GOAL, ...test.goal },
@@ -67,7 +75,7 @@ export function baseEnv(model, test = {}) {
 export function designSpace(model) {
   return {
     signs: model.allSignposts.map((sp) => ({ id: sp.id, x: sp.x, y: sp.y })),
-    lawns: model.lawns.map((l) => ({ id: l.id, name: l.name, area: l.area, x: l.center?.x ?? 0, y: l.center?.y ?? 0 })),
+    lawns: (model.layout?.lawns || model.lawns).map((l) => ({ id: l.id, name: l.name, area: l.area, x: l.center?.x ?? 0, y: l.center?.y ?? 0, lakeGap: l.lakeGap ?? 0 })),
     center: model.center?.position ?? null,
   };
 }
@@ -77,18 +85,30 @@ export function designSpace(model) {
 // parks that one signpost or lawn at a time would never find. Returns the
 // child and a note on what changed.
 export function mutate(env, space, rand, bold = 0) {
-  const e = { ...env, signs: [...env.signs], closed: [...env.closed] };
-  if (bold > 0 && rand() < bold) return boldMove(e, space, rand);
+  const e = { ...env, signs: [...env.signs], closed: [...env.closed], land: { ...(env.land || {}) } };
+  if (bold > 0 && rand() < bold) {
+    const m = boldMove(e, space, rand);
+    m.env.closed = m.env.closed.filter((id) => m.env.land[id] !== 'pond' && m.env.land[id] !== 'grove');
+    return m;
+  }
   const notes = [];
   const n = 1 + Math.floor(rand() * 3);
   for (let i = 0; i < n; i++) {
     const r = rand();
-    if (r < 0.55) {
+    if (r < 0.3) {
+      // Change what one lawn is.
+      const l = space.lawns[Math.floor(rand() * space.lawns.length)];
+      const was = e.land[l.id];
+      const to = was ? (rand() < 0.5 ? null : DESIGN.LAND[Math.floor(rand() * 3)]) : DESIGN.LAND[Math.floor(rand() * 3)];
+      if (to === was || !setLand(e, space, l.id, to)) continue;
+      notes.push(to ? `turned ${l.name} into ${LAND_WORD[to]}` : `turned ${l.name} back into lawn`);
+    } else if (r < 0.6) {
       const k = Math.floor(rand() * e.signs.length);
       e.signs[k] = !e.signs[k];
       notes.push(`${e.signs[k] ? 'added' : 'removed'} signpost ${k + 1}`);
-    } else if (r < 0.8) {
+    } else if (r < 0.82) {
       const l = space.lawns[Math.floor(rand() * space.lawns.length)];
+      if (e.land[l.id] === 'pond' || e.land[l.id] === 'grove') continue;
       if (e.closed.includes(l.id)) { e.closed = e.closed.filter((id) => id !== l.id); notes.push(`opened ${l.name}`); }
       else if (e.closed.length < DESIGN.MAX_CLOSED) { e.closed.push(l.id); notes.push(`closed ${l.name}`); }
     } else {
@@ -100,6 +120,24 @@ export function mutate(env, space, rand, bold = 0) {
   return { env: e, change: notes.join(', ') || 'no change' };
 }
 
+// Make lawn `id` into `kind` (null: back to lawn). Keeps enough lawns for
+// visitors, and a pond or grove can't also be closed. False if not allowed.
+function setLand(e, space, id, kind) {
+  const next = { ...e.land };
+  if (kind) next[id] = kind; else delete next[id];
+  const gone = space.lawns.filter((l) => next[l.id] === 'pond' || next[l.id] === 'grove').length;
+  if (space.lawns.length - gone < DESIGN.MIN_LAWNS) return false;
+  e.land = next;
+  if (kind === 'pond' || kind === 'grove') e.closed = e.closed.filter((x) => x !== id);
+  return true;
+}
+// Turn a list of lawns into `kind`, as many as the rules allow. Returns how many.
+function setLands(e, space, lawns, kind) {
+  let n = 0;
+  for (const l of lawns) if (e.land[l.id] !== kind && setLand(e, space, l.id, kind)) n++;
+  return n;
+}
+
 // A park-wide move: many signposts, many lawns or the whole budget at once.
 function boldMove(e, space, rand) {
   const r = rand();
@@ -107,6 +145,22 @@ function boldMove(e, space, rand) {
   const dist = (l) => (c ? Math.hypot(l.x - c.x, l.y - c.y) : 0);
   const some = () => 3 + Math.floor(rand() * (DESIGN.MAX_CLOSED - 2));
   const say = (change) => ({ env: e, change: `park-wide: ${change}` });
+  // Half the time, move the land around: ponds, woods and meadows.
+  if (rand() < 0.5) {
+    const q = rand(), k = 2 + Math.floor(rand() * 6);
+    const shuffled = space.lawns.map((l) => [rand(), l]).sort((a, b) => a[0] - b[0]).map((p) => p[1]);
+    if (q < 0.2) { const n = setLands(e, space, [...space.lawns].sort((a, b) => a.lakeGap - b.lakeGap).slice(0, k), 'pond'); return say(`turned the ${n} lawns nearest the lake into ponds`); }
+    if (q < 0.4) { const n = setLands(e, space, [...space.lawns].sort((a, b) => dist(b) - dist(a)).slice(0, k), 'grove'); return say(`planted woods on the ${n} lawns farthest from the robot center`); }
+    if (q < 0.55) { const n = setLands(e, space, [...space.lawns].sort((a, b) => b.area - a.area).slice(0, k), 'meadow'); return say(`let the ${n} biggest lawns grow into meadow`); }
+    if (q < 0.7) { const kind = rand() < 0.5 ? 'grove' : 'pond'; const n = setLands(e, space, [...space.lawns].sort((a, b) => a.area - b.area).slice(0, k), kind); return say(`turned the ${n} smallest lawns into ${kind === 'pond' ? 'ponds' : 'woods'}`); }
+    if (q < 0.9) {
+      const kind = DESIGN.LAND[Math.floor(rand() * 3)];
+      const n = setLands(e, space, shuffled.slice(0, k), kind);
+      return say(`turned ${n} lawns at random into ${kind === 'pond' ? 'ponds' : kind === 'grove' ? 'woods' : 'meadows'}`);
+    }
+    const n = Object.keys(e.land).length; e.land = {};
+    return say(`turned every lawn back into lawn (${n} had changed)`);
+  }
   if (r < 0.14) {
     e.signs = e.signs.map(() => rand() < 0.2);
     return say(`took down most signposts (${e.signs.filter(Boolean).length} left)`);
@@ -173,7 +227,7 @@ export function score(model, goal = DEFAULT_GOAL) {
   const v = model.visitorStats(), d = done || model.dayShares();
   const visitors = v.left ? 0.6 * v.places + 0.4 * v.onTime : 0;
   const park = (d.lawns + d.woods + d.lake) / 3;
-  const spent = (model.fleetCost() + model.signCost()) / 1000;
+  const spent = (model.fleetCost() + model.signCost() + model.landCost()) / 1000;
   return {
     total: Math.round(total(visitors, park, spent, goal) * 10) / 10,
     visitors: Math.round(visitors * 100), park: Math.round(park * 100), spent,
@@ -181,7 +235,7 @@ export function score(model, goal = DEFAULT_GOAL) {
     minutes: Math.round(v.minutes), distance: Math.round(v.distance),
     lawns: Math.round(d.lawns * 100), woods: Math.round(d.woods * 100), lake: Math.round(d.lake * 100),
     robots: { mower: model.mowers.length, steward: model.stewards.length, skimmer: model.skimmers.length },
-    signs: model.signposts.length,
+    signs: model.signposts.length, land: model.landCost() / 1000,
   };
 }
 

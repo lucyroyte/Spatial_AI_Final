@@ -86,6 +86,16 @@ export function setupDesigner({ model, openInPark, preview, toast }) {
   }
   const TRACK_COLORS = ['rgba(251, 113, 133, 0.55)', 'rgba(250, 204, 21, 0.8)', 'rgba(56, 189, 248, 0.8)', 'rgba(167, 139, 250, 0.85)'];
   const DOT_COLORS = ['#fb7185', '#facc15', '#38bdf8', '#a78bfa'];
+  const LAND_FILL = { pond: '#3b82c4', grove: '#166534', meadow: '#a3a14a' };
+  const landText = (land = {}) => {
+    const n = { pond: 0, grove: 0, meadow: 0 };
+    for (const k of Object.values(land)) n[k]++;
+    const out = [];
+    if (n.pond) out.push(`${n.pond} pond${n.pond > 1 ? 's' : ''}`);
+    if (n.grove) out.push(`${n.grove} new wood${n.grove > 1 ? 's' : ''}`);
+    if (n.meadow) out.push(`${n.meadow} meadow${n.meadow > 1 ? 's' : ''}`);
+    return out.length ? ` · ${out.join(', ')}` : '';
+  };
 
   // ---------- drawing ----------
   // t: a replay frame to draw (trails so far, and where everyone is), or
@@ -116,6 +126,17 @@ export function setupDesigner({ model, openInPark, preview, toast }) {
         const x = L.x0 + (k % kcols) * cell, y = L.y0 + Math.floor(k / kcols) * cell;
         g.fillStyle = `rgba(251, 113, 133, ${0.15 + 0.85 * Math.log1p(v) / lm})`;
         g.fillRect(T.X(x), T.Y(y + cell), Math.max(1, cell * s), Math.max(1, cell * s));
+      }
+    }
+    // Lawns turned into something else: ponds blue, woods dark green, meadows olive.
+    for (const [id, kind] of Object.entries(item.env.land || {})) {
+      const l = model.layout.byId[id];
+      if (!l) continue;
+      g.fillStyle = LAND_FILL[kind];
+      for (const poly of l.polygons) {
+        g.beginPath();
+        for (const ring of poly) ring.forEach((p, i) => (i ? g.lineTo(T.X(p.x), T.Y(p.y)) : g.moveTo(T.X(p.x), T.Y(p.y))));
+        g.fill('evenodd');
       }
     }
     // Closed lawns: hatched in red.
@@ -278,12 +299,12 @@ export function setupDesigner({ model, openInPark, preview, toast }) {
       <button class="des-show${shown === opts.key ? ' on' : ''}" data-show="${opts.key}">${shown === opts.key ? '● On the 3D park now' : '◎ Show on the 3D park'}</button>
       <div class="des-map"><canvas width="${W}" height="${H}"></canvas></div>
       ${item.tracks ? `<div class="des-replay"><button data-replay title="Replay the test run on the map">${replay.playing ? '❚❚' : '▶'}</button><input type="range" min="0" max="${item.tracks.n - 1}" value="${replay.t ?? item.tracks.n - 1}" data-scrub aria-label="Time in the test run"><span class="des-clock">${clockAt(replay.t ?? item.tracks.n - 1)}</span></div>
-      <div class="des-legend"><i style="background:${DOT_COLORS[0]}"></i>visitors <i style="background:${DOT_COLORS[1]}"></i>mowers <i style="background:${DOT_COLORS[2]}"></i>stewards <i style="background:${DOT_COLORS[3]}"></i>skimmers</div>` : ''}
-      <div class="des-env">${signs} signposts · closed: ${closed} · $${item.env.budget}k budget</div>
+      <div class="des-legend"><i style="background:${DOT_COLORS[0]}"></i>visitors <i style="background:${DOT_COLORS[1]}"></i>mowers <i style="background:${DOT_COLORS[2]}"></i>stewards <i style="background:${DOT_COLORS[3]}"></i>skimmers<br><i style="background:${LAND_FILL.pond}"></i>pond <i style="background:${LAND_FILL.grove}"></i>woods <i style="background:${LAND_FILL.meadow}"></i>meadow (was lawn)</div>` : ''}
+      <div class="des-env">${signs} signposts · closed: ${closed}${landText(item.env.land)} · $${item.env.budget}k budget</div>
       ${sc ? `<div class="des-scores">
         <div><span>Visitors</span>${bar(sc.visitors)}<b>${sc.visitors}</b><small>${sc.places}% of places seen, ${sc.onTime}% on time, ${sc.left} visits</small></div>
         <div><span>Park</span>${bar(sc.park)}<b>${sc.park}</b><small>presentable: lawns ${sc.lawns}%, woods ${sc.woods}%, lake ${sc.lake}%</small></div>
-        <div><span>Spent</span>${bar(sc.spent / 3.2, 'cost')}<b>$${sc.spent}k</b><small>${sc.robots.mower} mowers, ${sc.robots.steward} stewards, ${sc.robots.skimmer} skimmers, ${sc.signs} signs</small></div>
+        <div><span>Spent</span>${bar(sc.spent / 3.2, 'cost')}<b>$${sc.spent}k</b><small>${sc.robots.mower} mowers, ${sc.robots.steward} stewards, ${sc.robots.skimmer} skimmers, ${sc.signs} signs${sc.land ? `, $${sc.land}k on land` : ''}</small></div>
       </div>` : '<div class="des-scores muted"><div class="des-wait"><i></i></div>Running the park with this layout (about 20 s)…</div>'}
       <div class="des-actions">${opts.keep ? `<button data-keep="${opts.keep}" class="primary" ${sc ? '' : 'disabled'} title="Make two new variations from this one">✓ Keep this one</button>` : ''}<button data-open="${opts.key}" class="des-go" title="Load this layout into the park and start time">▶ Run in park</button></div>`;
     el._opts = opts;

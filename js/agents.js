@@ -104,7 +104,12 @@ export const AgentBehaviors = {
   placePoint(pl) {
     const L = this.layout;
     if (pl.kind === 'sight') return pl.at;
-    if (pl.kind === 'lawn') return this.byId?.[pl.regionId]?.anchor || L.byId[pl.regionId].anchor;
+    if (pl.kind === 'lawn') {
+      const r = this.byId?.[pl.regionId];
+      // A lawn turned into a pond: head for the nearest walkable shore.
+      if (r?.kind === 'pond') { const c = L.cellAtNearest(r.anchor, (q) => { const m = this.byId[q.id]; return m && (m.kind === 'path' || m.kind === 'lawn'); }); return { x: L.cx(c), y: L.cy(c) }; }
+      return r?.anchor || L.byId[pl.regionId].anchor;
+    }
     if (pl.kind === 'lake' || pl.kind === 'woods') return null; // too big to point at
     return null;
   },
@@ -115,7 +120,9 @@ export const AgentBehaviors = {
     if (!li) return K.BLOCKED;
     if (li === L.lake.index) return kind === 'skimmer' ? K.OPEN : K.WATER;
     if (kind === 'skimmer') return K.BLOCKED;
-    if (li === L.woods.index && kind === 'mower') return K.BLOCKED;
+    const rk = this.regionByIndex?.[li]?.kind;
+    if (rk === 'pond') return K.WATER;
+    if ((li === L.woods.index || rk === 'grove') && kind === 'mower') return K.BLOCKED;
     return K.OPEN;
   },
 
@@ -147,7 +154,18 @@ export const AgentBehaviors = {
   // Has the visitor reached this place?
   atPlace(p, pl) {
     const L = this.layout, c = L.cellAt(p);
-    if (pl.kind === 'lawn') return p.location === pl.regionId;
+    if (pl.kind === 'lawn') {
+      const r = this.byId[pl.regionId];
+      if (r?.kind !== 'pond') return p.location === pl.regionId;
+      // A pond is reached by walking up to its edge.
+      if (c < 0) return false;
+      const col = c % L.cols, row = (c - col) / L.cols;
+      for (let dr = -4; dr <= 4; dr++) for (let dc = -4; dc <= 4; dc++) {
+        const cc = col + dc, rr = row + dr;
+        if (cc >= 0 && rr >= 0 && cc < L.cols && rr < L.rows && L.label[rr * L.cols + cc] === r.index) return true;
+      }
+      return false;
+    }
     if (pl.kind === 'lake') return c >= 0 && L.lakeDist[c] <= 3;
     if (pl.kind === 'woods') return c >= 0 && this.woodsDist[c] <= 3;
     if (pl.kind === 'sight') return G.dist(p, pl) < 45 || G.dist(p, pl.at) < 12;
@@ -314,7 +332,7 @@ export const AgentBehaviors = {
         if (vis[c] !== stamp) { vis[c] = stamp; mind.mark(mind.kOfCell(c), this.cellKind(c, a.kind), t); }
         const li = L.label[c];
         if (!li) break;                                  // plantings and buildings block the view
-        if (li === W && (woods += 4) > S.woodsRange) break; // so does the Ramble's undergrowth, after a while
+        if ((li === W || this.regionByIndex[li]?.kind === 'grove') && (woods += 4) > S.woodsRange) break; // so does the Ramble's undergrowth (or a grove), after a while
       }
     }
     if (!fovOverride) mind.cone = { x: a.x, y: a.y, heading: h, fov: S.fov, range: S.range, t };
