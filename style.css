@@ -755,7 +755,7 @@ body.evolving #right-rail, body.evolving #left-rail { display: none; }
 #tour[hidden] { display: none; }
 #tour .tour-dim { position: absolute; inset: 0; width: 100%; height: 100%; }
 #tour .tour-ring { position: fixed; border: 2.5px solid #9fe0b0; border-radius: 12px; pointer-events: none; box-shadow: 0 0 0 4px rgba(159, 224, 176, 0.3); animation: tourpulse 1.6s ease-in-out infinite; }
-#tour .tour-ring b { position: absolute; top: -11px; right: -11px; min-width: 20px; height: 20px; border-radius: 50%; background: #1f3d2e; border: 1.5px solid #9fe0b0; color: #fff; font: 700 11px "DM Sans", sans-serif; display: grid; place-items: center; }
+#tour .tour-ring b { position: absolute; top: -11px; left: -11px; min-width: 20px; height: 20px; border-radius: 50%; background: #1f3d2e; border: 1.5px solid #9fe0b0; color: #fff; font: 700 11px "DM Sans", sans-serif; display: grid; place-items: center; }
 #tour .tour-ring b:empty { display: none; }
 @keyframes tourpulse { 50% { box-shadow: 0 0 0 9px rgba(159, 224, 176, 0.15); } }
 #tour .tour-bubble { position: fixed; width: 360px; background: #fffdf8; border-radius: 14px; padding: 14px 16px 12px; box-shadow: 0 12px 40px rgba(0,0,0,.35); border-top: 4px solid #1f3d2e; transition: left .25s, top .25s; }
