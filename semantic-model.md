@@ -6,7 +6,7 @@ Designing a park for agents who only know what they've seen.
 
 **Live:** https://lucyroyte.github.io/Spatial_AI_Final/
 
-A spatial simulation of the Lake and the Ramble in Central Park, built from NYC Open Data. Visitors wear out the lawns, drop litter and break the Ramble's fences; somebody has to repair it: a fleet of robots or a human crew. Nobody in the park holds the whole map. Visitors, workers and robots only know what they have seen, so the layout is the information: where the signposts stand, which lawns are open and how the money is split decide both whether visitors find what they came for and whether the park can be kept presentable. The designer changes the park and compares how the agents do, side by side or over epochs.
+A spatial simulation of the Lake and the Ramble in Central Park, built from NYC Open Data. Visitors wear out the lawns, drop litter and break the Ramble's fences; somebody has to repair it: a fleet of robots or a human crew. Nobody in the park holds the whole map. Visitors, workers and robots only know what they have seen, so the layout is the information: where the signposts stand, which lawns are open, which lawns become ponds, woods or meadows, and how the money is split decide both whether visitors find what they came for and whether the park can be kept presentable. The designer changes the park and compares how the agents do, side by side or over epochs.
 
 This is a model of a park, not a forecast. Outputs are seeded simulation outcomes, not measured visitor counts, crew schedules or the performance of any real robot.
 
@@ -37,7 +37,7 @@ The environment is the Lake, the Ramble and their lawns and paths: regions that 
 
 | Entity | What it is |
 |---|---|
-| Lawn | Boundary, area, elevation (low, medium, high), grass height (2 to 20 in), wear (0 to 100 %), standing water (in), status (open, closed, reseeding) |
+| Lawn | Boundary, area, elevation (low, medium, high), grass height (2 to 20 in), wear (0 to 100 %), standing water (in), status (open, closed, reseeding), land (lawn, or turned by the designer into a pond, a new wood or a meadow) |
 | Path | Boundary, width (ft), elevation, standing water |
 | Ramble (woods) | Boundary, area, weed cover (0 to 100 %); enclosed by fence segments (intact or broken) with one maintenance gate |
 | Lake | Boundary, area, water level (in above or below the rim), a grid of cells each with its own duckweed cover |
@@ -95,8 +95,8 @@ For a selected visitor, the site shows its place, coordinates and grid cell, and
 
 ## Obstacles, hindrances and affordances
 
-- **Obstacles** (cannot be entered): intact fences, closed or reseeding lawns, ground under more than 3 in of water (6 in for robots), the lake for walkers, land for skimmers, other agents.
-- **Hindrances** (a penalty on performance): visitors walk at 100 % on paths, 80 % on lawns, 60 % in the Ramble and 50 % in more than 1 in of standing water. Flooded and closed ground forces detours and costs time.
+- **Obstacles** (cannot be entered): intact fences, closed or reseeding lawns, ponds the designer made from lawns, ground under more than 3 in of water (6 in for robots), new woods for mowers, the lake for walkers, land for skimmers, other agents.
+- **Hindrances** (a penalty on performance): visitors walk at 100 % on paths, 80 % on lawns, 60 % in the Ramble or a new wood, and 50 % in more than 1 in of standing water. The Ramble's undergrowth and new woods also cut how far an agent can see. Flooded and closed ground forces detours and costs time.
 - **Affordances** (a bonus): signposts (learn where places are), broken fences (a shortcut into the Ramble for visitors), the maintenance gate (for stewards), the robot center (charging), litter bins in a park design (catch litter before it lands).
 
 ## Processes
