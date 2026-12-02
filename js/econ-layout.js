@@ -40,8 +40,8 @@
   // The parcel table: the first ten rows, the rest on request.
   const pc = E.querySelector('#parcels').closest('.card');
   pc.classList.add('rows-folded');
-  const more = el('button', 'show-all small', 'Show all parcels');
-  more.addEventListener('click', () => { const f = pc.classList.toggle('rows-folded'); more.textContent = f ? 'Show all parcels' : 'Show the first ten'; });
+  const more = el('button', 'show-all fold-btn', 'Show all parcels ▾');
+  more.addEventListener('click', () => { const f = pc.classList.toggle('rows-folded'); more.textContent = f ? 'Show all parcels ▾' : 'Show the first ten ▴'; });
   pc.appendChild(more);
 
   // 3. The method: the redesign, how it works, the assumptions (folded).
@@ -53,9 +53,13 @@
     const h = card.querySelector(':scope > h3');
     if (!h || !/^(Assumptions|Prices of the changes)/.test(h.textContent.trim())) continue;
     card.classList.add('foldable', 'folded');
-    const t = el('button', 'fold-btn small', 'Show');
+    const t = el('button', 'fold-btn', 'Show ▾');
     h.appendChild(t);
-    t.addEventListener('click', (ev) => { ev.stopPropagation(); const f = card.classList.toggle('folded'); t.textContent = f ? 'Show' : 'Hide'; });
+    const flip = () => { const f = card.classList.toggle('folded'); t.textContent = f ? 'Show ▾' : 'Hide ▴'; };
+    t.addEventListener('click', (ev) => { ev.stopPropagation(); flip(); });
+    // The whole title opens it too.
+    h.style.cursor = 'pointer';
+    h.addEventListener('click', (ev) => { if (!ev.target.closest('button')) flip(); });
   }
 
   for (const s of [intro, results, spatial, design, method]) s.remove();
