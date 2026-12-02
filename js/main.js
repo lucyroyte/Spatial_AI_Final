@@ -5,6 +5,7 @@ import { loadLayout } from './layout.js';
 import { drawRobotMap, ROBOT_COLORS, batteryColor } from './monitor.js';
 import { OVERLAYS, LANDMARK_COLORS } from './knowledge.js';
 import { setupDesigner } from './designer-ui.js';
+import { setupTour } from './tour.js';
 import { renderThumbs } from './thumbs.js';
 import { trialEnvs, withSigns } from './econ-plan.js';
 import { costs, defaults } from './econ-costs.js';
@@ -416,11 +417,21 @@ function setAbout(open) {
   if (open) aboutStep(1);
 }
 $('about-close').addEventListener('click', () => setAbout(false));
+// "Show me": the how-to, step by step, on the real screen.
+const tourCards = [...document.querySelectorAll('#about-step-2 .about-grid > section')].map((sec, k) => {
+  const go = document.createElement('button');
+  go.className = 'tour-go'; go.textContent = 'Show me where ›';
+  go.addEventListener('click', () => { setAbout(false); tour.start(k); });
+  sec.appendChild(go);
+  return { title: sec.querySelector('h3').textContent, html: sec.querySelector('p').innerHTML };
+});
+const tour = setupTour({ cards: tourCards, onOpen() { if ($('designer') && !$('designer').hidden) $('designer-close').click(); if (!$('rvp').hidden) setRvp(false); } });
+$('about-tour').addEventListener('click', () => { setAbout(false); tour.start(0); });
 $('about-start').addEventListener('click', () => setAbout(false));
 // Two steps: what this is, then how to use it.
 function aboutStep(n) {
   $('about-step-1').hidden = n !== 1; $('about-step-2').hidden = n !== 2;
-  $('about-back').hidden = n !== 2; $('about-start').hidden = n !== 2; $('about-next').hidden = n !== 1;
+  $('about-back').hidden = n !== 2; $('about-start').hidden = n !== 2; $('about-tour').hidden = n !== 2; $('about-next').hidden = n !== 1;
   $('about').scrollTop = 0;
 }
 $('about-next').addEventListener('click', () => aboutStep(2));

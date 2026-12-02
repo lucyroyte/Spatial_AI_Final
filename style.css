@@ -750,3 +750,24 @@ body.evolving #right-rail, body.evolving #left-rail { display: none; }
 #timebar .budget { font: 600 13px "DM Sans", system-ui, sans-serif; color: #6b7a6e; gap: 4px; display: inline-flex; align-items: center; }
 #timebar .budget input { width: 62px; padding: 0 8px; font-weight: 500; }
 #timebar .crew-count { font: 600 13px "DM Sans", system-ui, sans-serif; color: #23382b; }
+
+/* The guided tour: the screen dims except the buttons a step talks about. */
+#tour { position: fixed; inset: 0; z-index: 60; }
+#tour[hidden] { display: none; }
+#tour .tour-dim { position: absolute; inset: 0; width: 100%; height: 100%; }
+#tour .tour-ring { position: fixed; border: 2.5px solid #f78336; border-radius: 12px; pointer-events: none; box-shadow: 0 0 0 4px rgba(247, 131, 54, 0.25); animation: tourpulse 1.6s ease-in-out infinite; }
+#tour .tour-ring b { position: absolute; top: -11px; right: -11px; min-width: 20px; height: 20px; border-radius: 50%; background: #f78336; color: #fff; font: 700 11px "DM Sans", sans-serif; display: grid; place-items: center; }
+#tour .tour-ring b:empty { display: none; }
+@keyframes tourpulse { 50% { box-shadow: 0 0 0 9px rgba(247, 131, 54, 0.12); } }
+#tour .tour-bubble { position: fixed; width: 360px; background: #fffdf8; border-radius: 14px; padding: 14px 16px 12px; box-shadow: 0 12px 40px rgba(0,0,0,.35); border-top: 4px solid #f78336; transition: left .25s, top .25s; }
+#tour .tour-top { display: flex; justify-content: space-between; align-items: center; }
+#tour .tour-n { font: 600 11.5px "DM Sans", sans-serif; color: #c2621f; text-transform: uppercase; letter-spacing: .05em; }
+#tour .tour-x { border: 0; background: none; font-size: 18px; padding: 0 4px; height: auto; }
+#tour h3 { margin: 4px 0 6px; font: 600 19px "Fraunces", Georgia, serif; font-variation-settings: "SOFT" 100, "opsz" 36; color: #1f3d2e; }
+#tour p { margin: 0 0 12px; font-size: 13.5px; line-height: 1.5; }
+#tour .tour-foot { display: flex; align-items: center; gap: 6px; }
+#tour .tour-dots { display: flex; gap: 4px; margin-right: auto; }
+#tour .tour-dots i { width: 7px; height: 7px; border-radius: 50%; background: #d3dbd2; }
+#tour .tour-dots i.on { background: #f78336; }
+.tour-go { margin-top: 8px; border: 0; background: none; color: #c2621f; font-weight: 600; padding: 0; height: auto; cursor: pointer; }
+.tour-go:hover { text-decoration: underline; background: none; }
