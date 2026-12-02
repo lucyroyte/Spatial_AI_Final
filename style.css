@@ -631,3 +631,4 @@ body:has(#cams:not([hidden])) #viewbar { z-index: 9; }
 body:has(#cams:not([hidden])) .cams { top: 136px; }
 body:has(.sheet:not([hidden])) #viewbar { visibility: hidden; }
 body:has(#cams:not([hidden])) .iconbar { visibility: hidden; }
+#stage-perceive { display: none !important; }

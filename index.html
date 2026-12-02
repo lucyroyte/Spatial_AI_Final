@@ -68,6 +68,7 @@
       <button data-view="night" title="Night, with everyone's trails"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>Night</button>
       <button data-view="relief" title="Low and from the south-west: the hills and the slope up to Vista Rock"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19l6-10 4 6 3-4 5 8z"/></svg>3D</button>
       <button id="btn-cams" title="Six live cameras on parts of the park"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="8" height="7" rx="1.5"/><rect x="13" y="4" width="8" height="7" rx="1.5"/><rect x="3" y="13" width="8" height="7" rx="1.5"/><rect x="13" y="13" width="8" height="7" rx="1.5"/></svg>Cameras</button>
+      <button id="btn-seen" title="Paint the maps that visitors and robots have built from what they saw"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>What they've seen</button>
     </div>
     <button data-action="trees" id="btn-trees" class="on" title="Show or hide trees"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l-5 7h3l-4 6h12l-4-6h3z"/><path d="M12 16v5"/></svg>Trees</button>
   </nav>
@@ -93,7 +94,7 @@
       <p class="who-note" id="who-note">Same week, same visitors. Pick one.</p>
     </section>
     <section id="perceive-card" class="card" data-tone="know" hidden>
-      <div class="card-title">What do they know?</div>
+      <div class="card-title">What have they seen?</div>
       <p class="pc-intro">Nobody here has the whole map. Pick what to paint over the park:</p>
       <div class="pc-opts">
         <button data-overlay="shared"><b>What visitors know</b><span>Every spot the visitors in the park have seen. Darker blue: most of them know it.</span></button>
@@ -297,7 +298,7 @@
           <section><h3>2 · Run time</h3><p><b>▶ Play</b> or <b>Step</b> at the bottom. Speed <b>×1 / ×10 / ×25</b>. A park day runs 6:00–22:00. <b>Reset</b> starts over.</p></section>
           <section><h3>3 · Look closer</h3><p><b>Click</b> anyone to see their goals and cone of vision. <b>Double-click</b> to fly down and follow. <b>Esc</b> flies back. <b>Day · Night · 3D · Cameras</b> above the park change the view.</p></section>
           <section><h3>4 · Change the park</h3><p>Icons on the left: <b>People</b> adds visitors, <b>Park</b> sets the weather and closes lawns, <b>Robots</b> buys robots. Grey buttons need a person, lawn or fence selected.</p></section>
-          <section><h3>5 · See what they know</h3><p><b>Perceive</b> paints the maps the agents have built: what visitors know, what the robots know, or one agent's map.</p></section>
+          <section><h3>5 · See what they've seen</h3><p><b>What they've seen</b> (above the park) paints the maps the agents have built: what visitors know, what the robots know, or one agent's map.</p></section>
           <section><h3>6 · Read the park</h3><p>Icons on the right: <b>Status</b> for the weather, lake and woods, <b>Key</b> for the legend, <b>Log</b> for what happened. Click the <b>Robot Center</b> to open its monitor.</p></section>
           <section class="wide" data-tone="robot"><h3>7 · Results</h3><p>The full robots vs. people comparison: three weeks, three trials, cost, energy, carbon and damage. <b>Watch in 3D</b> loads any trial into the park.</p></section>
           <section class="wide" data-tone="design"><h3>8 · Evolve</h3><p>Design the park. <b>Choose side by side</b>: two variations run and you keep one. <b>Evolve automatically</b>: the computer repeats it and keeps the best. <b>Open in park</b> loads a result here.</p></section>

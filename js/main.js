@@ -739,3 +739,21 @@ function markView() {
 $('scene-preset').addEventListener('change', markView);
 $('btn-cams').addEventListener('click', () => setTimeout(markView));
 $('cams-close').addEventListener('click', () => setTimeout(markView));
+
+// "What they've seen" lives in the view switch; the top-bar Perceive tab is gone.
+$('btn-seen').addEventListener('click', () => {
+  if (!$('cams').hidden) setCams(false);
+  if (view.knowledge.mode !== 'off') { setOverlay('off'); markSeen(); return; }
+  const sel = $('scene-preset');
+  if (sel.value !== 'overview') { sel.value = 'overview'; sel.dispatchEvent(new Event('change')); }
+  setOverlay(lastPerception || (selected()?.mind ? 'agent' : 'shared'));
+  markSeen();
+});
+function markSeen() {
+  const on = view.knowledge.mode !== 'off';
+  $('btn-seen').classList.toggle('on', on);
+  if (on) for (const b of document.querySelectorAll('#viewbar [data-view]')) b.classList.remove('on');
+  else markView();
+}
+for (const b of document.querySelectorAll('#viewbar [data-view]')) b.addEventListener('click', () => { if (view.knowledge.mode !== 'off') setOverlay('off'); setTimeout(markSeen); });
+for (const b of document.querySelectorAll('#perceive-card [data-overlay]')) b.addEventListener('click', () => setTimeout(markSeen));
