@@ -411,10 +411,14 @@ $('insp-body').addEventListener('click', (ev) => {
 $('insp-actions').addEventListener('click', (ev) => { const b = ev.target.closest('[data-act]'); if (b) run(b.dataset.act); });
 
 // ---------- about and the environment designer ----------
-function setAbout(open) {
+// On arrival only "what this is"; the ? button opens "how to use it",
+// with what this is one step back.
+let aboutWelcome = false;
+function setAbout(open, welcome = false) {
+  aboutWelcome = welcome;
   $('about').hidden = !open;
   $('btn-about').classList.toggle('on', open);
-  if (open) aboutStep(1);
+  if (open) aboutStep(welcome ? 1 : 2);
 }
 $('about-close').addEventListener('click', () => setAbout(false));
 // "Show me": the how-to, step by step, on the real screen.
@@ -431,13 +435,18 @@ $('about-start').addEventListener('click', () => setAbout(false));
 // Two steps: what this is, then how to use it.
 function aboutStep(n) {
   $('about-step-1').hidden = n !== 1; $('about-step-2').hidden = n !== 2;
-  $('about-back').hidden = n !== 2; $('about-start').hidden = n !== 2; $('about-tour').hidden = n !== 2; $('about-next').hidden = n !== 1;
+  const label1 = document.querySelector('#about-step-1 .step-label'), label2 = document.querySelector('#about-step-2 .step-label');
+  label1.textContent = aboutWelcome ? 'What this is' : 'Step 1 of 2 · What this is';
+  label2.textContent = 'Step 2 of 2 · How to use it';
+  $('about-back').hidden = n !== 2; $('about-tour').hidden = n !== 2;
+  $('about-next').hidden = n !== 1 || aboutWelcome;
+  $('about-start').hidden = n !== 2 && !aboutWelcome;
   $('about').scrollTop = 0;
 }
 $('about-next').addEventListener('click', () => aboutStep(2));
 $('about-back').addEventListener('click', () => aboutStep(1));
-// Everyone starts with the how-to; close it to start.
-setAbout(true);
+// Everyone starts with what this is; close it to start.
+setAbout(true, true);
 const designer = setupDesigner({
   model, toast,
   preview(p) { view.setInsets(84, p ? Math.min(700, innerWidth - 520) + 100 : 84); view.setEnvPreview(p); if (!p) view.flyBack(); },
