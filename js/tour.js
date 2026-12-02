@@ -6,7 +6,7 @@ const STEPS = [
   ['#viewbar'],
   ['#icons-left [data-open="people"]', '#icons-left [data-open="park"]', '#icons-left [data-open="robots"]'],
   ['#btn-seen'],
-  ['#icons-right [data-open="status"]', '#icons-right [data-open="legend"]', '#icons-right [data-open="log"]', '.map-cta'],
+  ['#icons-right [data-open="live"]', '#icons-right [data-open="status"]', '#icons-right [data-open="legend"]', '#icons-right [data-open="log"]', '.map-cta'],
   ['#stage-rvp'],
   ['#btn-design'],
 ];
