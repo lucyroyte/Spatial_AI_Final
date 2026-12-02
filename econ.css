@@ -227,3 +227,11 @@ input[type="number"] { width: 72px; }
 :root.embed .show-all { margin: 8px 0 2px; }
 :root.embed .foldable.folded > :not(h3) { display: none; }
 :root.embed .fold-btn { margin-left: 8px; vertical-align: 3px; }
+/* Embedded: Run it live stands out as the page's main action. */
+:root.embed #run { font: 700 15px "DM Sans", system-ui, sans-serif; padding: 11px 22px 11px 18px; border-radius: 12px; background: #1f3d2e; border: 0; color: #fff; box-shadow: 0 0 0 0 rgba(31, 61, 46, 0.45); animation: runpulse 2s ease-out infinite; display: inline-flex; align-items: center; gap: 8px; }
+:root.embed #run::before { content: ""; width: 0; height: 0; border-style: solid; border-width: 7px 0 7px 11px; border-color: transparent transparent transparent #9fe0b0; }
+:root.embed #run:hover { background: #2a5340; transform: translateY(-1px); }
+:root.embed #run[hidden] { display: none; }
+@keyframes runpulse { 0% { box-shadow: 0 0 0 0 rgba(31, 61, 46, 0.45); } 70% { box-shadow: 0 0 0 12px rgba(31, 61, 46, 0); } 100% { box-shadow: 0 0 0 0 rgba(31, 61, 46, 0); } }
+:root.embed .controls .ctl-row { align-items: center; }
+:root.embed #run:disabled { animation: none; opacity: .55; transform: none; }
